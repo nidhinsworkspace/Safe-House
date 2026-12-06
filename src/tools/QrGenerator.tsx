@@ -33,7 +33,7 @@ const ERROR_LEVELS: { level: ErrorCorrectionLevel; hint: string }[] = [
   { level: 'H', hint: '30%' },
 ]
 
-const DEFAULT_FG = '#141413'
+const DEFAULT_FG = '#14532D'
 const DEFAULT_BG = '#FFFFFF'
 const PREVIEW_SIZE = 240
 const EXPORT_PNG_SIZE = 1024
@@ -239,16 +239,16 @@ export function QrGenerator() {
       />
 
       {/* Privacy Banner + Clear Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] px-4 py-3">
-        <div className="flex items-center gap-2 text-xs text-[#8A8880]">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#E5D07B]" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] px-4 py-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#6E4747]">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#14532D]" />
           <span>Generated locally — nothing is uploaded or stored</span>
         </div>
 
         <button
           type="button"
           onClick={handleClearAll}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#E5D07B] hover:text-[#E5D07B]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D2B7B7] bg-[#FFEFEF] px-3 py-1.5 text-xs font-semibold text-[#4F1919] transition-colors hover:border-[#14532D] hover:text-[#14532D]"
         >
           <Trash2 className="h-3.5 w-3.5" />
           <span>Clear</span>
@@ -256,7 +256,7 @@ export function QrGenerator() {
       </div>
 
       {/* Preset Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-1">
+      <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] p-1">
         {PRESET_TABS.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.id
@@ -267,8 +267,8 @@ export function QrGenerator() {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                 isActive
-                  ? 'bg-[#E5D07B] text-[#141413]'
-                  : 'text-[#8A8880] hover:text-[#ECEBE4]'
+                  ? 'bg-[#14532D] text-white'
+                  : 'text-[#6E4747] hover:text-[#4F1919]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -281,13 +281,12 @@ export function QrGenerator() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Column: Preset Inputs + Customization */}
         <div className="space-y-4 lg:col-span-7">
-          {/* Active Preset Inputs */}
-          <section className="space-y-4 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
+          <section className="space-y-4 rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] p-5">
             {activeTab === 'url' && (
               <div>
                 <label
                   htmlFor="qr-url-input"
-                  className="block text-xs font-medium text-[#8A8880]"
+                  className="block text-xs font-medium text-[#6E4747]"
                 >
                   URL or Plain Text
                 </label>
@@ -297,7 +296,7 @@ export function QrGenerator() {
                   value={urlText}
                   onChange={(event) => setUrlText(event.target.value)}
                   placeholder="https://example.com or any private text..."
-                  className="mt-2 w-full resize-none rounded-lg border border-[#2B2B28] bg-[#141413] px-3.5 py-2.5 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
+                  className="mt-2 w-full resize-none rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-3.5 py-2.5 text-sm text-[#4F1919] placeholder-[#6E4747]/60 outline-none transition-colors focus:border-[#14532D]"
                 />
               </div>
             )}
@@ -307,7 +306,7 @@ export function QrGenerator() {
                 <div>
                   <label
                     htmlFor="qr-wifi-ssid"
-                    className="block text-xs font-medium text-[#8A8880]"
+                    className="block text-xs font-medium text-[#6E4747]"
                   >
                     Network Name (SSID)
                   </label>
@@ -318,7 +317,7 @@ export function QrGenerator() {
                     onChange={(event) => setWifiSsid(event.target.value)}
                     placeholder="MyHomeWiFi"
                     autoComplete="off"
-                    className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
+                    className="mt-1.5 w-full rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-3 py-2 text-sm text-[#4F1919] placeholder-[#6E4747]/60 outline-none transition-colors focus:border-[#14532D]"
                   />
                 </div>
 
@@ -326,7 +325,7 @@ export function QrGenerator() {
                   <div>
                     <label
                       htmlFor="qr-wifi-encryption"
-                      className="block text-xs font-medium text-[#8A8880]"
+                      className="block text-xs font-medium text-[#6E4747]"
                     >
                       Encryption
                     </label>
@@ -336,7 +335,7 @@ export function QrGenerator() {
                       onChange={(event) =>
                         setWifiEncryption(event.target.value as WifiEncryption)
                       }
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] outline-none transition-colors focus:border-[#E5D07B]"
+                      className="mt-1.5 w-full rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-3 py-2 text-sm text-[#4F1919] outline-none transition-colors focus:border-[#14532D]"
                     >
                       <option value="WPA">WPA / WPA2 / WPA3</option>
                       <option value="WEP">WEP</option>
@@ -347,7 +346,7 @@ export function QrGenerator() {
                   <div>
                     <label
                       htmlFor="qr-wifi-password"
-                      className="block text-xs font-medium text-[#8A8880]"
+                      className="block text-xs font-medium text-[#6E4747]"
                     >
                       Password
                     </label>
@@ -362,7 +361,7 @@ export function QrGenerator() {
                           wifiEncryption === 'nopass' ? 'No password needed' : 'Wi-Fi password'
                         }
                         autoComplete="off"
-                        className="w-full rounded-lg border border-[#2B2B28] bg-[#141413] py-2 pr-10 pl-3 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] py-2 pr-10 pl-3 text-sm text-[#4F1919] placeholder-[#6E4747]/60 outline-none transition-colors focus:border-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
                       />
                       <button
                         type="button"
@@ -370,7 +369,7 @@ export function QrGenerator() {
                         onClick={() => setShowWifiPassword((prev) => !prev)}
                         aria-label={showWifiPassword ? 'Hide password' : 'Show password'}
                         title={showWifiPassword ? 'Hide password' : 'Show password'}
-                        className="absolute inset-y-0 right-1.5 my-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8A8880] transition-colors hover:text-[#ECEBE4] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="absolute inset-y-0 right-1.5 my-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-[#6E4747] transition-colors hover:text-[#4F1919] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {showWifiPassword ? (
                           <EyeOff className="h-3.5 w-3.5" />
@@ -385,21 +384,21 @@ export function QrGenerator() {
             )}
 
             {/* Formatted QR string preview */}
-            <div className="border-t border-[#2B2B28] pt-4">
+            <div className="border-t border-[#D2B7B7] pt-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-[#8A8880]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E4747]">
                   Encoded String
                 </span>
                 <button
                   type="button"
                   disabled={!qrPayload}
                   onClick={() => void handleCopyPayload()}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#2B2B28] bg-[#141413] px-2 py-1 text-[11px] text-[#8A8880] transition-colors hover:text-[#ECEBE4] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D2B7B7] bg-[#FFEFEF] px-2 py-1 text-[11px] font-medium text-[#6E4747] transition-colors hover:text-[#4F1919] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {copiedPayload ? (
                     <>
-                      <Check className="h-3 w-3 text-[#E5D07B]" />
-                      <span className="text-[#E5D07B]">Copied</span>
+                      <Check className="h-3 w-3 text-[#14532D]" />
+                      <span className="text-[#14532D]">Copied</span>
                     </>
                   ) : (
                     <>
@@ -409,16 +408,16 @@ export function QrGenerator() {
                   )}
                 </button>
               </div>
-              <pre className="mt-2 max-h-24 overflow-auto rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 font-mono text-xs whitespace-pre-wrap break-all text-[#8A8880]">
+              <pre className="mt-2 max-h-24 overflow-auto rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-3 py-2 font-mono text-xs whitespace-pre-wrap break-all text-[#6E4747]">
                 {qrPayload || 'Enter fields above to generate QR payload...'}
               </pre>
             </div>
           </section>
 
           {/* Customization Controls */}
-          <section className="space-y-5 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
+          <section className="space-y-5 rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-[#8A8880]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E4747]">
                 Appearance &amp; Error Correction
               </h3>
               {(fgColor !== DEFAULT_FG || bgColor !== DEFAULT_BG) && (
@@ -428,7 +427,7 @@ export function QrGenerator() {
                     setFgColor(DEFAULT_FG)
                     setBgColor(DEFAULT_BG)
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#8A8880] hover:text-[#E5D07B]"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6E4747] hover:text-[#14532D]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Reset colors</span>
@@ -440,11 +439,11 @@ export function QrGenerator() {
               <div>
                 <label
                   htmlFor="qr-fg-color"
-                  className="block text-xs font-medium text-[#8A8880]"
+                  className="block text-xs font-medium text-[#6E4747]"
                 >
                   Foreground Color
                 </label>
-                <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-[#2B2B28] bg-[#141413] px-2.5 py-1.5">
+                <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-2.5 py-1.5">
                   <input
                     id="qr-fg-color"
                     type="color"
@@ -452,7 +451,7 @@ export function QrGenerator() {
                     onChange={(event) => setFgColor(event.target.value)}
                     className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
                   />
-                  <span className="font-mono text-xs uppercase text-[#ECEBE4]">
+                  <span className="font-mono text-xs font-medium uppercase text-[#4F1919]">
                     {fgColor}
                   </span>
                 </div>
@@ -461,11 +460,11 @@ export function QrGenerator() {
               <div>
                 <label
                   htmlFor="qr-bg-color"
-                  className="block text-xs font-medium text-[#8A8880]"
+                  className="block text-xs font-medium text-[#6E4747]"
                 >
                   Background Color
                 </label>
-                <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-[#2B2B28] bg-[#141413] px-2.5 py-1.5">
+                <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-2.5 py-1.5">
                   <input
                     id="qr-bg-color"
                     type="color"
@@ -473,7 +472,7 @@ export function QrGenerator() {
                     onChange={(event) => setBgColor(event.target.value)}
                     className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
                   />
-                  <span className="font-mono text-xs uppercase text-[#ECEBE4]">
+                  <span className="font-mono text-xs font-medium uppercase text-[#4F1919]">
                     {bgColor}
                   </span>
                 </div>
@@ -481,7 +480,7 @@ export function QrGenerator() {
             </div>
 
             {(contrast.lowContrast || contrast.inverted) && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#E5D07B]/50 bg-[#141413] px-3 py-2.5 text-xs text-[#E5D07B]">
+              <div className="flex items-start gap-2.5 rounded-lg border border-[#7F1D1D]/40 bg-[#FFEFEF] px-3 py-2.5 text-xs font-medium text-[#7F1D1D]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   {contrast.lowContrast
@@ -491,9 +490,8 @@ export function QrGenerator() {
               </div>
             )}
 
-            {/* Error Correction Selector */}
             <div>
-              <span className="block text-xs font-medium text-[#8A8880]">
+              <span className="block text-xs font-medium text-[#6E4747]">
                 Error Correction Level
               </span>
               <div className="mt-2 grid grid-cols-4 gap-2">
@@ -506,14 +504,14 @@ export function QrGenerator() {
                       onClick={() => setErrorLevel(level)}
                       className={`rounded-lg border px-3 py-2 text-center transition-colors ${
                         active
-                          ? 'border-[#E5D07B] bg-[#E5D07B] text-[#141413]'
-                          : 'border-[#2B2B28] bg-[#141413] text-[#8A8880] hover:text-[#ECEBE4]'
+                          ? 'border-[#14532D] bg-[#14532D] text-white'
+                          : 'border-[#D2B7B7] bg-[#FFEFEF] text-[#6E4747] hover:text-[#4F1919]'
                       }`}
                     >
                       <div className="text-xs font-semibold">{level}</div>
                       <div
                         className={`font-mono text-[10px] ${
-                          active ? 'text-[#141413]/80' : 'text-[#8A8880]'
+                          active ? 'text-white/85' : 'text-[#6E4747]'
                         }`}
                       >
                         {hint}
@@ -524,21 +522,20 @@ export function QrGenerator() {
               </div>
             </div>
 
-            {/* Optional Center Logo Upload */}
             <div className="space-y-2">
-              <span className="block text-xs font-medium text-[#8A8880]">
+              <span className="block text-xs font-medium text-[#6E4747]">
                 Center Logo (optional, excavated)
               </span>
 
               {logoDataUrl ? (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[#D2B7B7] bg-[#FFF8F8] px-3 py-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <img
                       src={logoDataUrl}
                       alt="QR center logo"
-                      className="h-8 w-8 shrink-0 rounded border border-[#2B2B28] object-contain"
+                      className="h-8 w-8 shrink-0 rounded border border-[#D2B7B7] bg-[#FFFFFF] object-contain"
                     />
-                    <span className="truncate text-xs text-[#ECEBE4]">
+                    <span className="truncate text-xs font-medium text-[#4F1919]">
                       {logoName ?? 'Uploaded logo'}
                     </span>
                   </div>
@@ -546,7 +543,7 @@ export function QrGenerator() {
                     <button
                       type="button"
                       onClick={() => logoInputRef.current?.click()}
-                      className="rounded-md border border-[#2B2B28] bg-[#1C1C1A] px-2.5 py-1 text-[11px] font-medium text-[#ECEBE4] hover:border-[#3A3A36]"
+                      className="rounded-md border border-[#D2B7B7] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#4F1919] hover:border-[#14532D]"
                     >
                       Change
                     </button>
@@ -554,7 +551,7 @@ export function QrGenerator() {
                       type="button"
                       onClick={handleRemoveLogo}
                       aria-label="Remove logo"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#2B2B28] bg-[#1C1C1A] text-[#8A8880] hover:text-red-300"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#D2B7B7] bg-[#FFFFFF] text-[#6E4747] hover:text-[#7F1D1D]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -564,40 +561,40 @@ export function QrGenerator() {
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#2B2B28] bg-[#141413] px-3.5 py-2 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#E5D07B]"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#D2B7B7] bg-[#FFEFEF] px-3.5 py-2 text-xs font-semibold text-[#4F1919] transition-colors hover:border-[#14532D] hover:text-[#14532D]"
                 >
-                  <ImagePlus className="h-3.5 w-3.5 text-[#E5D07B]" />
+                  <ImagePlus className="h-3.5 w-3.5 text-[#14532D]" />
                   <span>Upload Center Logo</span>
                 </button>
               )}
 
               {logoDataUrl && (errorLevel === 'L' || errorLevel === 'M') && (
-                <p className="text-[11px] text-[#8A8880]">
-                  Tip: Level <span className="font-mono text-[#E5D07B]">Q</span> or{' '}
-                  <span className="font-mono text-[#E5D07B]">H</span> is recommended when
-                  embedding a center logo.
+                <p className="text-[11px] text-[#6E4747]">
+                  Tip: Level <span className="font-mono font-semibold text-[#14532D]">Q</span> or{' '}
+                  <span className="font-mono font-semibold text-[#14532D]">H</span> is recommended
+                  when embedding a center logo.
                 </p>
               )}
 
-              {logoError && <p className="text-xs text-red-300">{logoError}</p>}
+              {logoError && <p className="text-xs font-medium text-[#7F1D1D]">{logoError}</p>}
             </div>
           </section>
         </div>
 
         {/* Right Column: Live QR Preview & Download */}
         <div className="lg:col-span-5">
-          <section className="flex h-full flex-col justify-between space-y-5 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
+          <section className="flex h-full flex-col justify-between space-y-5 rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium text-[#ECEBE4]">Live QR Preview</h3>
-                <span className="rounded-md border border-[#2B2B28] bg-[#141413] px-2 py-0.5 font-mono text-[11px] text-[#8A8880]">
+                <h3 className="text-sm font-semibold text-[#4F1919]">Live QR Preview</h3>
+                <span className="rounded-md border border-[#D2B7B7] bg-[#FFEFEF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#4F1919]">
                   ECC {errorLevel}
                 </span>
               </div>
 
-              <div className="mt-5 flex min-h-[290px] items-center justify-center rounded-xl border border-[#2B2B28] bg-[#141413] p-6">
+              <div className="mt-5 flex min-h-[290px] items-center justify-center rounded-xl border border-[#D2B7B7] bg-[#FFF8F8] p-6">
                 {qrPayload ? (
-                  <div className="overflow-hidden rounded-xl border border-[#2B2B28]">
+                  <div className="overflow-hidden rounded-xl border border-[#D2B7B7] bg-[#FFFFFF]">
                     <QRCodeSVG
                       ref={svgRef}
                       value={qrPayload}
@@ -611,10 +608,10 @@ export function QrGenerator() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center text-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#1C1C1A] text-[#8A8880]">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#D2B7B7] bg-[#FFFFFF] text-[#14532D]">
                       <QrCode className="h-5 w-5" />
                     </span>
-                    <p className="mt-3 text-xs text-[#8A8880]">
+                    <p className="mt-3 text-xs text-[#6E4747]">
                       Fill in the active preset fields to render your QR code
                     </p>
                   </div>
@@ -622,9 +619,11 @@ export function QrGenerator() {
               </div>
             </div>
 
-            {/* Offscreen high-res canvas for clean PNG export */}
             {qrPayload && (
-              <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0" aria-hidden="true">
+              <div
+                className="pointer-events-none fixed -left-[9999px] top-0 opacity-0"
+                aria-hidden="true"
+              >
                 <QRCodeCanvas
                   ref={canvasRef}
                   value={qrPayload}
@@ -643,7 +642,7 @@ export function QrGenerator() {
                 type="button"
                 disabled={!qrPayload}
                 onClick={handleDownloadPng}
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#E5D07B] px-4 py-2.5 text-xs font-semibold text-[#141413] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#14532D] px-4 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Download PNG</span>
@@ -653,7 +652,7 @@ export function QrGenerator() {
                 type="button"
                 disabled={!qrPayload}
                 onClick={handleDownloadSvg}
-                className="flex items-center justify-center gap-2 rounded-xl border border-[#2B2B28] bg-[#141413] px-4 py-2.5 text-xs font-semibold text-[#ECEBE4] transition-colors hover:border-[#E5D07B] hover:text-[#E5D07B] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-2 rounded-xl border border-[#D2B7B7] bg-[#FFEFEF] px-4 py-2.5 text-xs font-semibold text-[#4F1919] transition-colors hover:border-[#14532D] hover:text-[#14532D] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Download SVG</span>
