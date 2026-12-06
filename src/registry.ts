@@ -1,6 +1,7 @@
-import { FileText, ImageIcon } from 'lucide-react'
+import { FileText, ImageIcon, QrCode } from 'lucide-react'
 import { ImageResizer } from './tools/ImageResizer'
 import { PdfConverter } from './tools/PdfConverter'
+import { QrGenerator } from './tools/QrGenerator'
 import type { ToolComponentProps, ToolDefinition } from './types/tool'
 
 export type { ToolComponentProps, ToolDefinition }
@@ -27,11 +28,26 @@ const pdfConverterTool: ToolDefinition = {
   component: PdfConverter,
 }
 
+const qrGeneratorTool: ToolDefinition = {
+  id: 'qr-generator',
+  name: 'QR Generator',
+  description:
+    'Create private QR codes for URLs, Wi-Fi, UPI payments, and vCard contacts locally.',
+  category: 'Utilities',
+  icon: QrCode,
+  keywords: ['qr', 'qrcode', 'wifi', 'upi', 'vcard', 'contact', 'url', 'svg', 'png'],
+  component: QrGenerator,
+}
+
 /**
  * Central tool registry.
  * Import new tools from `./tools/<tool-file>` and add them to `TOOL_REGISTRY`.
  */
-export const TOOL_REGISTRY: ToolDefinition[] = [imageResizerTool, pdfConverterTool]
+export const TOOL_REGISTRY: ToolDefinition[] = [
+  imageResizerTool,
+  pdfConverterTool,
+  qrGeneratorTool,
+]
 
 export function getToolById(id: string | null): ToolDefinition | undefined {
   if (!id) return undefined

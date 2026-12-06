@@ -346,7 +346,13 @@ export function Landing3D({
           </div>
         )}
 
-        <div className="mt-10 grid w-full max-w-2xl gap-5 sm:grid-cols-2">
+        <div
+          className={`mt-10 grid w-full gap-5 ${
+            tools.length >= 3
+              ? 'max-w-4xl sm:grid-cols-2 lg:grid-cols-3'
+              : 'max-w-2xl sm:grid-cols-2'
+          }`}
+        >
           {tools.map((tool) => (
             <TiltToolCard
               key={tool.id}
