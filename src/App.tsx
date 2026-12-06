@@ -108,7 +108,7 @@ export function App() {
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="inline-flex items-center gap-2.5 rounded-lg border border-[#2B2B28] bg-[#1C1C1A] px-3 py-1.5 text-xs text-[#8A8880] transition-colors hover:border-[#3A3A36] hover:text-[#ECEBE4]"
+          className="inline-flex items-center gap-2.5 rounded-lg border border-[#2B2B28] bg-[#1C1C1A] px-3 py-1.5 text-xs text-[#8A8880] transition-colors hover:border-[#E5D07B] hover:text-[#ECEBE4]"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Search...</span>

@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ArrowUpRight, Upload } from 'lucide-react'
@@ -23,86 +23,90 @@ interface ClayShapeConfig {
   speed: number
   phase: number
   rotation: [number, number, number]
+  keepOnMobile: boolean
 }
 
 const CLAY_SHAPES: ClayShapeConfig[] = [
   {
     id: 'ico-top-left',
     kind: 'icosahedron',
-    position: [-4.4, 2.3, -1.5],
+    position: [-5.1, 2.5, -3.4],
     scale: 1.05,
     color: '#252522',
-    speed: 0.22,
+    speed: 0.11,
     phase: 0.4,
     rotation: [0.4, 0.2, 0.1],
+    keepOnMobile: true,
   },
   {
     id: 'torus-top-right',
     kind: 'torus',
-    position: [4.3, 2.1, -2.2],
+    position: [5.0, 2.3, -4.2],
     scale: 0.95,
     color: '#2A2925',
-    speed: 0.18,
+    speed: 0.09,
     phase: 1.7,
     rotation: [0.6, -0.4, 0.2],
+    keepOnMobile: false,
   },
   {
     id: 'dodeca-bottom-left',
     kind: 'dodecahedron',
-    position: [-3.9, -2.2, -1.0],
-    scale: 0.9,
+    position: [-4.6, -2.5, -3.0],
+    scale: 0.92,
     color: '#22221F',
-    speed: 0.2,
+    speed: 0.1,
     phase: 2.8,
     rotation: [-0.3, 0.5, 0.2],
+    keepOnMobile: false,
   },
   {
     id: 'sand-accent-orb',
     kind: 'octahedron',
-    position: [3.6, -1.9, -0.6],
+    position: [4.3, -2.2, -2.6],
     scale: 0.62,
     color: '#E5D07B',
-    speed: 0.26,
+    speed: 0.12,
     phase: 4.1,
     rotation: [0.2, 0.7, -0.3],
+    keepOnMobile: true,
   },
   {
     id: 'box-far-left',
     kind: 'box',
-    position: [-5.6, -0.2, -3.5],
-    scale: 1.1,
+    position: [-6.4, -0.3, -5.6],
+    scale: 1.15,
     color: '#1F1F1D',
-    speed: 0.14,
+    speed: 0.07,
     phase: 5.0,
     rotation: [0.5, 0.5, 0.2],
+    keepOnMobile: false,
   },
   {
     id: 'cylinder-far-right',
     kind: 'cylinder',
-    position: [5.4, 0.2, -3.2],
-    scale: 0.85,
+    position: [6.2, 0.3, -5.2],
+    scale: 0.88,
     color: '#272622',
-    speed: 0.16,
+    speed: 0.08,
     phase: 3.3,
     rotation: [0.7, 0.1, 0.4],
+    keepOnMobile: true,
   },
   {
     id: 'sand-accent-ring',
     kind: 'torus',
-    position: [-1.4, 3.0, -3.8],
-    scale: 0.58,
+    position: [-1.8, 3.4, -6.0],
+    scale: 0.6,
     color: '#B8A661',
-    speed: 0.21,
+    speed: 0.1,
     phase: 0.9,
     rotation: [1.1, 0.2, 0.3],
+    keepOnMobile: false,
   },
 ]
 
-function ClayShape({
-  config,
-}: {
-  config: ClayShapeConfig
-}) {
+function ClayShape({ config }: { config: ClayShapeConfig }) {
   const meshRef = useRef<THREE.Mesh>(null)
 
   useFrame((state, delta) => {
@@ -110,10 +114,10 @@ function ClayShape({
     if (!mesh) return
 
     const t = state.clock.elapsedTime * config.speed + config.phase
-    mesh.position.y = config.position[1] + Math.sin(t) * 0.28
-    mesh.position.x = config.position[0] + Math.cos(t * 0.7) * 0.14
-    mesh.rotation.x += delta * 0.08 * (config.speed * 4)
-    mesh.rotation.y += delta * 0.11 * (config.speed * 4)
+    mesh.position.y = config.position[1] + Math.sin(t) * 0.16
+    mesh.position.x = config.position[0] + Math.cos(t * 0.75) * 0.08
+    mesh.rotation.x += delta * 0.32 * config.speed
+    mesh.rotation.y += delta * 0.42 * config.speed
   })
 
   return (
@@ -141,21 +145,28 @@ function ClayShape({
 
 function MatteClayScene({
   pointerRef,
+  isMobile,
 }: {
   pointerRef: React.RefObject<{ x: number; y: number }>
+  isMobile: boolean
 }) {
   const groupRef = useRef<THREE.Group>(null)
+
+  const visibleShapes = useMemo(
+    () => (isMobile ? CLAY_SHAPES.filter((shape) => shape.keepOnMobile) : CLAY_SHAPES),
+    [isMobile],
+  )
 
   useFrame((_, delta) => {
     const group = groupRef.current
     if (!group) return
 
-    const targetRotY = pointerRef.current.x * 0.16
-    const targetRotX = -pointerRef.current.y * 0.11
-    const targetPosX = pointerRef.current.x * 0.35
-    const targetPosY = pointerRef.current.y * 0.25
+    const targetRotY = pointerRef.current.x * 0.09
+    const targetRotX = -pointerRef.current.y * 0.06
+    const targetPosX = pointerRef.current.x * 0.22
+    const targetPosY = pointerRef.current.y * 0.16
 
-    const smoothing = 1 - Math.exp(-3.2 * delta)
+    const smoothing = 1 - Math.exp(-2.4 * delta)
     group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, smoothing)
     group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, smoothing)
     group.position.x = THREE.MathUtils.lerp(group.position.x, targetPosX, smoothing)
@@ -165,14 +176,19 @@ function MatteClayScene({
   return (
     <>
       <color attach="background" args={['#141413']} />
-      <fog attach="fog" args={['#141413', 9, 22]} />
+      <fog attach="fog" args={['#141413', 10, 26]} />
 
-      <ambientLight intensity={0.6} color="#ECEBE4" />
-      <directionalLight position={[6, 8, 6]} intensity={1.1} color="#F5EFE0" />
-      <directionalLight position={[-6, -5, 4]} intensity={0.35} color="#B8B5AA" />
+      {/* Low ambient so matte clay planes hold rich shadow depth */}
+      <ambientLight intensity={0.32} color="#E6E4DC" />
+      {/* Soft warm key light */}
+      <directionalLight position={[6, 7, 5]} intensity={1.15} color="#F4EBCD" />
+      {/* Subtle cool-neutral fill light */}
+      <directionalLight position={[-7, -4, 3]} intensity={0.22} color="#9B9A93" />
+      {/* Subtle warm rim light for depth separation */}
+      <directionalLight position={[-3, 5, -8]} intensity={0.55} color="#E5D07B" />
 
       <group ref={groupRef}>
-        {CLAY_SHAPES.map((shape) => (
+        {visibleShapes.map((shape) => (
           <ClayShape key={shape.id} config={shape} />
         ))}
       </group>
@@ -216,8 +232,8 @@ function TiltToolCard({
     const px = (event.clientX - rect.left) / rect.width - 0.5
     const py = (event.clientY - rect.top) / rect.height - 0.5
     setTilt({
-      rx: -py * 7,
-      ry: px * 7,
+      rx: -py * 6,
+      ry: px * 6,
       hovered: true,
     })
   }
@@ -236,21 +252,21 @@ function TiltToolCard({
       style={{
         transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(${tilt.hovered ? -2 : 0}px)`,
       }}
-      className="group flex flex-col justify-between rounded-2xl border border-[#2B2B28] bg-[#1C1C1A] p-6 text-left transition-[transform,border-color,background-color] duration-200 ease-out hover:border-[#E5D07B] hover:bg-[#21211E]"
+      className="group flex h-full flex-col justify-between rounded-2xl border border-[#2B2B28] bg-[#1C1C1A] p-5 text-left transition-[transform,border-color,background-color] duration-200 ease-out hover:border-[#E5D07B] hover:bg-[#20201D]"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B] transition-colors duration-200 group-hover:border-[#E5D07B]">
             <Icon className="h-5 w-5" />
           </span>
           <ArrowUpRight className="h-4 w-4 text-[#8A8880] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E5D07B]" />
         </div>
 
-        <h2 className="mt-5 text-lg font-medium tracking-tight text-[#ECEBE4]">{tool.name}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#8A8880]">{tool.description}</p>
+        <h2 className="mt-4 text-base font-medium tracking-tight text-[#ECEBE4]">{tool.name}</h2>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#8A8880]">{tool.description}</p>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-[#2B2B28] pt-3.5 text-xs">
+      <div className="mt-5 flex items-center justify-between border-t border-[#2B2B28] pt-3 text-xs transition-colors duration-200 group-hover:border-[#E5D07B]/30">
         <span className="text-[#8A8880]">{tool.category}</span>
         <span className="font-mono text-[11px] text-[#E5D07B]">Open tool</span>
       </div>
@@ -266,6 +282,19 @@ export function Landing3D({
 }: Landing3DProps) {
   const pointerRef = useRef({ x: 0, y: 0 })
   const [isDraggingFile, setIsDraggingFile] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  )
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px)')
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      setIsMobile(event.matches)
+    }
+
+    mediaQuery.addEventListener('change', handleViewportChange)
+    return () => mediaQuery.removeEventListener('change', handleViewportChange)
+  }, [])
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -321,35 +350,35 @@ export function Landing3D({
         <CanvasErrorBoundary>
           <Canvas
             dpr={[1, 1.5]}
-            camera={{ position: [0, 0, 9.2], fov: 42 }}
+            camera={{ position: [0, 0, 10], fov: 40 }}
             gl={{ antialias: true, powerPreference: 'low-power' }}
           >
-            <MatteClayScene pointerRef={pointerRef} />
+            <MatteClayScene pointerRef={pointerRef} isMobile={isMobile} />
           </Canvas>
         </CanvasErrorBoundary>
       </div>
 
       {/* Centered HTML overlay */}
-      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-4xl flex-col items-center justify-center px-4 py-12 sm:px-6">
+      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-4xl flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
         <div className="text-center">
           <h1 className="text-3xl font-semibold tracking-tight text-[#ECEBE4] sm:text-4xl">
             Local File Utilities
           </h1>
-          <p className="mt-2.5 text-sm text-[#8A8880] sm:text-base">
+          <p className="mt-2 text-sm text-[#8A8880]">
             Fast, private browser tools. Choose a workspace or drop a file anywhere.
           </p>
         </div>
 
         {dropError && (
-          <div className="mt-6 rounded-xl border border-[#E5D07B]/50 bg-[#1C1C1A] px-4 py-2.5 text-xs text-[#E5D07B]">
+          <div className="mt-5 rounded-xl border border-[#E5D07B] bg-[#1C1C1A] px-4 py-2 text-xs text-[#E5D07B]">
             {dropError}
           </div>
         )}
 
         <div
-          className={`mt-10 grid w-full gap-5 ${
+          className={`mt-7 grid w-full grid-cols-1 gap-4 ${
             tools.length >= 3
-              ? 'max-w-4xl sm:grid-cols-2 lg:grid-cols-3'
+              ? 'max-w-4xl sm:grid-cols-2 md:grid-cols-3'
               : 'max-w-2xl sm:grid-cols-2'
           }`}
         >
@@ -362,7 +391,7 @@ export function Landing3D({
           ))}
         </div>
 
-        <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#2B2B28] bg-[#1C1C1A] px-4 py-2 text-xs text-[#8A8880]">
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#2B2B28] bg-[#1C1C1A] px-4 py-1.5 text-xs text-[#8A8880]">
           <Upload className="h-3.5 w-3.5 text-[#E5D07B]" />
           <span>
             Drop an <span className="text-[#ECEBE4]">image</span> or{' '}
