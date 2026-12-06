@@ -1,5 +1,6 @@
-import { Component, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Environment } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ArrowUpRight, ShieldCheck, Upload } from 'lucide-react'
 import * as THREE from 'three'
@@ -14,12 +15,12 @@ interface Landing3DProps {
 }
 
 const GRID_SIZE = 5
-const GRID_SPACING = 0.78
+const GRID_SPACING = 0.76
 const GRID_OFFSET = (GRID_SIZE - 1) / 2
 
-const MATTE_NEUTRAL_A = new THREE.Color('#252522')
-const MATTE_NEUTRAL_B = new THREE.Color('#2C2B27')
-const MATTE_NEUTRAL_DIM = new THREE.Color('#1E1E1B')
+const SLATE_BASE = new THREE.Color('#2E2E2B')
+const SLATE_HIGH = new THREE.Color('#373733')
+const SLATE_DIM = new THREE.Color('#252522')
 const MATTE_SAND_ACCENT = new THREE.Color('#E5D07B')
 
 interface BlockTarget {
@@ -51,41 +52,40 @@ function getBlockFormation(
   if (hoveredToolId === 'image-resizer') {
     if (isCorner) {
       return {
-        z: 0.52,
+        z: 0.46,
         rotX: 0,
         rotY: 0,
-        scale: 1.06,
+        scale: 1.05,
         color: MATTE_SAND_ACCENT,
       }
     }
     if (isBorder) {
       return {
-        z: 0.34,
+        z: 0.28,
         rotX: 0,
         rotY: 0,
         scale: 0.98,
-        color: MATTE_NEUTRAL_B,
+        color: SLATE_HIGH,
       }
     }
     return {
-      z: -0.26,
+      z: -0.22,
       rotX: 0,
       rotY: 0,
-      scale: 0.86,
-      color: MATTE_NEUTRAL_DIM,
+      scale: 0.88,
+      color: isCenter ? MATTE_SAND_ACCENT : SLATE_DIM,
     }
   }
 
   if (hoveredToolId === 'pdf-converter') {
-    // Stepped diagonal page stack
-    const layer = (col - row + 4) / 8 // 0..1 across diagonal
+    const layer = (col - row + 4) / 8
     const isTopSheet = row === col || (row === 1 && col === 3) || (row === 0 && col === 4)
     return {
-      z: (layer - 0.5) * 0.85,
+      z: (layer - 0.5) * 0.78,
       rotX: 0.08,
-      rotY: -0.28,
+      rotY: -0.24,
       scale: 0.94,
-      color: isTopSheet && col >= row ? MATTE_SAND_ACCENT : layer > 0.5 ? MATTE_NEUTRAL_B : MATTE_NEUTRAL_A,
+      color: isTopSheet && col >= row ? MATTE_SAND_ACCENT : layer > 0.5 ? SLATE_HIGH : SLATE_BASE,
     }
   }
 
@@ -95,7 +95,7 @@ function getBlockFormation(
       (row <= 1 && col <= 1) || (row <= 1 && col >= 3) || (row >= 3 && col <= 1)
     if (isFinderCorner) {
       return {
-        z: 0.48,
+        z: 0.44,
         rotX: 0,
         rotY: 0,
         scale: 1.02,
@@ -104,29 +104,29 @@ function getBlockFormation(
     }
     if (active) {
       return {
-        z: 0.26,
+        z: 0.22,
         rotX: 0,
         rotY: 0,
         scale: 0.96,
-        color: MATTE_NEUTRAL_B,
+        color: SLATE_HIGH,
       }
     }
     return {
-      z: -0.28,
+      z: -0.24,
       rotX: 0,
       rotY: 0,
-      scale: 0.84,
-      color: MATTE_NEUTRAL_DIM,
+      scale: 0.86,
+      color: SLATE_DIM,
     }
   }
 
-  // Idle resting formation: subtle center-weighted matte grid
+  // Idle formation: balanced slate grid with center #E5D07B block raised slightly
   return {
-    z: isCenter ? 0.18 : 0,
+    z: isCenter ? 0.24 : 0,
     rotX: 0,
     rotY: 0,
-    scale: 0.94,
-    color: isCenter ? MATTE_SAND_ACCENT : (row + col) % 2 === 0 ? MATTE_NEUTRAL_A : MATTE_NEUTRAL_B,
+    scale: isCenter ? 1.02 : 0.94,
+    color: isCenter ? MATTE_SAND_ACCENT : (row + col) % 2 === 0 ? SLATE_BASE : SLATE_HIGH,
   }
 }
 
@@ -159,12 +159,10 @@ function KineticBlock({
     const target = getBlockFormation(row, col, hoveredToolRef.current)
     const t = state.clock.elapsedTime
 
-    // Subtle idle breathing wave
-    const wave = Math.sin(t * 1.15 + col * 0.55 + row * 0.45) * 0.055
+    const wave = Math.sin(t * 1.1 + col * 0.55 + row * 0.45) * 0.05
 
-    // Smooth cursor proximity response in stage coordinates
-    const cursorX = pointerRef.current.x * 2.1
-    const cursorY = pointerRef.current.y * 2.1
+    const cursorX = pointerRef.current.x * 2.0
+    const cursorY = pointerRef.current.y * 2.0
     const dx = baseX - cursorX
     const dy = baseY - cursorY
     const dist = Math.hypot(dx, dy)
@@ -190,12 +188,28 @@ function KineticBlock({
     <mesh ref={meshRef} position={[baseX, baseY, 0]} geometry={geometry}>
       <meshStandardMaterial
         ref={materialRef}
-        color="#252522"
-        roughness={0.9}
-        metalness={0}
+        color="#2E2E2B"
+        roughness={0.45}
+        metalness={0.35}
       />
     </mesh>
   )
+}
+
+class SceneSubtreeBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  render() {
+    if (this.state.hasError) return null
+    return this.props.children
+  }
 }
 
 function KineticGridStage({
@@ -205,10 +219,10 @@ function KineticGridStage({
   hoveredToolRef: React.RefObject<string | null>
   pointerRef: React.RefObject<{ x: number; y: number }>
 }) {
-  const groupRef = useRef<THREE.Group>(null)
+  const interactiveGroupRef = useRef<THREE.Group>(null)
 
   const blockGeometry = useMemo(
-    () => new RoundedBoxGeometry(0.64, 0.64, 0.36, 4, 0.08),
+    () => new RoundedBoxGeometry(0.64, 0.64, 0.38, 5, 0.09),
     [],
   )
 
@@ -229,11 +243,11 @@ function KineticGridStage({
   }, [])
 
   useFrame((_, delta) => {
-    const group = groupRef.current
+    const group = interactiveGroupRef.current
     if (!group) return
 
-    const targetRotY = pointerRef.current.x * 0.22
-    const targetRotX = -pointerRef.current.y * 0.18
+    const targetRotY = pointerRef.current.x * 0.18
+    const targetRotX = -pointerRef.current.y * 0.14
     const smoothing = 1 - Math.exp(-4.5 * delta)
 
     group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, smoothing)
@@ -242,25 +256,41 @@ function KineticGridStage({
 
   return (
     <>
-      <color attach="background" args={['#181816']} />
+      <SceneSubtreeBoundary>
+        <Suspense fallback={null}>
+          <Environment preset="studio" environmentIntensity={0.85} />
+        </Suspense>
+      </SceneSubtreeBoundary>
 
-      {/* Studio matte lighting: low ambient + warm key + #E5D07B rim */}
-      <ambientLight intensity={0.34} color="#ECEBE4" />
-      <directionalLight position={[4.5, 5.5, 5]} intensity={1.35} color="#F5ECD0" />
-      <directionalLight position={[-5, -3, 3]} intensity={0.25} color="#9C9A92" />
-      <directionalLight position={[-3.5, 4.5, -5.5]} intensity={0.9} color="#E5D07B" />
+      <ambientLight intensity={0.28} color="#ECEBE4" />
+      {/* Warm key light */}
+      <directionalLight position={[5, 6, 5]} intensity={1.4} color="#F7EED3" />
+      {/* #E5D07B rim light */}
+      <directionalLight position={[-4.5, 4, -5]} intensity={1.1} color="#E5D07B" />
 
-      <group ref={groupRef}>
-        {cells.map(({ row, col }) => (
-          <KineticBlock
-            key={`${row}-${col}`}
-            row={row}
-            col={col}
-            geometry={blockGeometry}
-            hoveredToolRef={hoveredToolRef}
-            pointerRef={pointerRef}
+      {/* Base 3D perspective tilt so beveled sides and depth are clearly visible */}
+      <group rotation={[0.25, -0.35, 0]}>
+        <group ref={interactiveGroupRef}>
+          {/* Subtle warm point light emanating from the center #E5D07B block onto neighbors */}
+          <pointLight
+            position={[0, 0, 0.65]}
+            color="#E5D07B"
+            intensity={3.2}
+            distance={4.2}
+            decay={2}
           />
-        ))}
+
+          {cells.map(({ row, col }) => (
+            <KineticBlock
+              key={`${row}-${col}`}
+              row={row}
+              col={col}
+              geometry={blockGeometry}
+              hoveredToolRef={hoveredToolRef}
+              pointerRef={pointerRef}
+            />
+          ))}
+        </group>
       </group>
     </>
   )
@@ -278,7 +308,7 @@ class CanvasErrorBoundary extends Component<
 
   render() {
     if (this.state.hasError) {
-      return <div className="h-full w-full bg-[#181816]" />
+      return null
     }
     return this.props.children
   }
@@ -295,19 +325,23 @@ function ToolCard({
 }) {
   const cardRef = useRef<HTMLButtonElement>(null)
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, hovered: false })
+  const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false })
   const Icon = tool.icon
 
   const handleMouseMove = (event: React.MouseEvent<HTMLButtonElement>) => {
     const el = cardRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
-    const px = (event.clientX - rect.left) / rect.width - 0.5
-    const py = (event.clientY - rect.top) / rect.height - 0.5
+    const localX = event.clientX - rect.left
+    const localY = event.clientY - rect.top
+    const px = localX / rect.width - 0.5
+    const py = localY / rect.height - 0.5
     setTilt({
-      rx: -py * 5,
-      ry: px * 5,
+      rx: -py * 4.5,
+      ry: px * 4.5,
       hovered: true,
     })
+    setSpotlight({ x: localX, y: localY, active: true })
   }
 
   const handleMouseEnter = () => {
@@ -316,6 +350,7 @@ function ToolCard({
 
   const handleMouseLeave = () => {
     setTilt({ rx: 0, ry: 0, hovered: false })
+    setSpotlight((prev) => ({ ...prev, active: false }))
     onHoverChange(null)
   }
 
@@ -332,23 +367,38 @@ function ToolCard({
       style={{
         transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(${tilt.hovered ? -2 : 0}px)`,
       }}
-      className="group flex h-full flex-col justify-between rounded-2xl border border-[#2B2B28] bg-[#1C1C1A] p-5 text-left transition-[transform,border-color,background-color] duration-200 ease-out hover:border-[#E5D07B] hover:bg-[#20201D]"
+      className="group relative flex h-full rounded-2xl bg-[#2B2B28] p-px text-left transition-transform duration-200 ease-out"
     >
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B] transition-colors duration-200 group-hover:border-[#E5D07B]">
-            <Icon className="h-5 w-5" />
-          </span>
-          <ArrowUpRight className="h-4 w-4 text-[#8A8880] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E5D07B]" />
+      {/* Cursor-tracking #E5D07B spotlight border layer */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-200"
+        style={{
+          opacity: spotlight.active ? 1 : 0,
+          background: `radial-gradient(220px circle at ${spotlight.x}px ${spotlight.y}px, rgba(229, 208, 123, 0.95), rgba(229, 208, 123, 0.25) 45%, transparent 72%)`,
+        }}
+      />
+
+      {/* Solid matte card body */}
+      <div className="relative flex h-full w-full flex-col justify-between rounded-[15px] bg-[#1C1C1A] p-4 transition-colors duration-200 group-hover:bg-[#20201D] sm:p-5">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B] transition-colors duration-200 group-hover:border-[#E5D07B]/70">
+              <Icon className="h-4 w-4" />
+            </span>
+            <ArrowUpRight className="h-4 w-4 text-[#8A8880] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E5D07B]" />
+          </div>
+
+          <h2 className="mt-3.5 text-base font-medium tracking-tight text-[#ECEBE4]">
+            {tool.name}
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#8A8880]">{tool.description}</p>
         </div>
 
-        <h2 className="mt-4 text-base font-medium tracking-tight text-[#ECEBE4]">{tool.name}</h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#8A8880]">{tool.description}</p>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between border-t border-[#2B2B28] pt-3 text-xs transition-colors duration-200 group-hover:border-[#E5D07B]/30">
-        <span className="text-[#8A8880]">{tool.category}</span>
-        <span className="font-mono text-[11px] text-[#E5D07B]">Open tool</span>
+        <div className="mt-4 flex items-center justify-between border-t border-[#2B2B28] pt-2.5 text-xs transition-colors duration-200 group-hover:border-[#E5D07B]/30">
+          <span className="text-[#8A8880]">{tool.category}</span>
+          <span className="font-mono text-[11px] text-[#E5D07B]">Open tool</span>
+        </div>
       </div>
     </button>
   )
@@ -363,12 +413,10 @@ export function Landing3D({
   const pointerRef = useRef({ x: 0, y: 0 })
   const hoveredToolRef = useRef<string | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [hoveredToolId, setHoveredToolId] = useState<string | null>(null)
   const [isDraggingFile, setIsDraggingFile] = useState(false)
 
   const handleHoverChange = (id: string | null) => {
     hoveredToolRef.current = id
-    setHoveredToolId(id)
   }
 
   useEffect(() => {
@@ -424,15 +472,6 @@ export function Landing3D({
     }
   }
 
-  const activeFormationLabel =
-    hoveredToolId === 'image-resizer'
-      ? 'Resize Frame'
-      : hoveredToolId === 'pdf-converter'
-        ? 'Document Stack'
-        : hoveredToolId === 'qr-generator'
-          ? 'QR Matrix'
-          : '5×5 Kinetic Grid'
-
   return (
     <div
       onDragEnter={handleDragEnter}
@@ -441,26 +480,26 @@ export function Landing3D({
       onDrop={handleDrop}
       className="relative min-h-[calc(100vh-3.5rem)] w-full bg-[#141413]"
     >
-      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col justify-center px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col justify-center px-4 py-4 sm:px-6 sm:py-5">
         {/* Split Hero */}
-        <section className="grid items-center gap-8 lg:grid-cols-12">
+        <section className="grid items-center gap-6 lg:grid-cols-12">
           {/* Left: Headline & Tagline */}
-          <div className="space-y-4 lg:col-span-6">
+          <div className="space-y-3 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#2B2B28] bg-[#1C1C1A] px-3 py-1 text-xs text-[#8A8880]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#E5D07B]" />
               <span>100% Local • Zero Uploads</span>
             </div>
 
-            <h1 className="text-3xl font-semibold tracking-tight text-[#ECEBE4] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#ECEBE4] sm:text-3xl lg:text-[38px] lg:leading-[1.12]">
               Private utilities, kept inside your browser.
             </h1>
 
-            <p className="max-w-lg text-sm leading-relaxed text-[#8A8880] sm:text-base">
+            <p className="max-w-lg text-sm leading-relaxed text-[#8A8880]">
               Resize images, convert PDFs, and generate QR codes with zero cloud processing,
               tracking, or storage.
             </p>
 
-            <div className="pt-1">
+            <div className="pt-0.5">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#2B2B28] bg-[#1C1C1A] px-3.5 py-1.5 text-xs text-[#8A8880]">
                 <Upload className="h-3.5 w-3.5 text-[#E5D07B]" />
                 <span>
@@ -471,17 +510,14 @@ export function Landing3D({
             </div>
           </div>
 
-          {/* Right: Dedicated Studio-Lit 3D Stage */}
+          {/* Right: Seamless floating 3D sculpture */}
           <div className="lg:col-span-6">
-            <div
-              ref={stageRef}
-              className="relative h-[260px] w-full overflow-hidden rounded-2xl border border-[#2B2B28] bg-[#181816] sm:h-[310px]"
-            >
+            <div ref={stageRef} className="relative h-[220px] w-full sm:h-[260px]">
               <CanvasErrorBoundary>
                 <Canvas
                   dpr={[1, 1.5]}
-                  camera={{ position: [0, 0, 6.2], fov: 36 }}
-                  gl={{ antialias: true, powerPreference: 'low-power' }}
+                  camera={{ position: [0, 0, 6.4], fov: 36 }}
+                  gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
                 >
                   <KineticGridStage
                     hoveredToolRef={hoveredToolRef}
@@ -489,22 +525,18 @@ export function Landing3D({
                   />
                 </Canvas>
               </CanvasErrorBoundary>
-
-              <div className="pointer-events-none absolute right-3 bottom-3 rounded-md border border-[#2B2B28] bg-[#141413] px-2.5 py-1 font-mono text-[10px] text-[#8A8880]">
-                {activeFormationLabel}
-              </div>
             </div>
           </div>
         </section>
 
         {dropError && (
-          <div className="mt-6 rounded-xl border border-[#E5D07B] bg-[#1C1C1A] px-4 py-2.5 text-xs text-[#E5D07B]">
+          <div className="mt-4 rounded-xl border border-[#E5D07B] bg-[#1C1C1A] px-4 py-2 text-xs text-[#E5D07B]">
             {dropError}
           </div>
         )}
 
         {/* 3 Tool Cards */}
-        <section className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <section className="mt-5 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           {tools.map((tool) => (
             <ToolCard
               key={tool.id}
