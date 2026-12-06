@@ -12,7 +12,7 @@ const imageResizerTool: ToolDefinition = {
   description:
     'Resize, compress, and convert PNG, JPEG, and WebP images privately in your browser.',
   category: 'Images',
-  accentColor: '#1E3A8A',
+  accentColor: '#3B82F6',
   icon: ImageIcon,
   keywords: ['image', 'resize', 'convert', 'png', 'jpeg', 'jpg', 'webp', 'compress'],
   component: ImageResizer,
@@ -24,7 +24,7 @@ const pdfConverterTool: ToolDefinition = {
   description:
     'Combine JPG/PNG images into a PDF or render PDF pages to PNG/JPG images and ZIP archives.',
   category: 'PDF',
-  accentColor: '#7F1D1D',
+  accentColor: '#E11D48',
   icon: FileText,
   keywords: ['pdf', 'images', 'convert', 'png', 'jpg', 'merge', 'zip', 'pages', 'export'],
   component: PdfConverter,
@@ -36,7 +36,7 @@ const qrGeneratorTool: ToolDefinition = {
   description:
     'Create private QR codes for URLs, plain text, and Wi-Fi networks locally.',
   category: 'Utilities',
-  accentColor: '#14532D',
+  accentColor: '#10B981',
   icon: QrCode,
   keywords: ['qr', 'qrcode', 'wifi', 'url', 'text', 'svg', 'png'],
   component: QrGenerator,

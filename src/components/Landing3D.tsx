@@ -18,14 +18,14 @@ const GRID_SIZE = 5
 const GRID_SPACING = 0.76
 const GRID_OFFSET = (GRID_SIZE - 1) / 2
 
-const PORCELAIN_PRIMARY = new THREE.Color('#F5EAEA')
-const PORCELAIN_SECONDARY = new THREE.Color('#EFE1E1')
-const PORCELAIN_RECESSED = new THREE.Color('#E8D6D6')
+const OUTER_CHARCOAL = new THREE.Color('#2A2121')
+const OUTER_CHARCOAL_ALT = new THREE.Color('#322727')
+const OUTER_CHARCOAL_DIM = new THREE.Color('#221A1A')
 
-const ACCENT_DEFAULT = new THREE.Color('#4F1919')
-const ACCENT_IMAGE = new THREE.Color('#1E3A8A')
-const ACCENT_PDF = new THREE.Color('#7F1D1D')
-const ACCENT_QR = new THREE.Color('#14532D')
+const ACCENT_DEFAULT = new THREE.Color('#8C2D2D')
+const ACCENT_IMAGE = new THREE.Color('#3B82F6')
+const ACCENT_PDF = new THREE.Color('#E11D48')
+const ACCENT_QR = new THREE.Color('#10B981')
 
 function getAccentColorForTool(hoveredToolId: string | null): THREE.Color {
   if (hoveredToolId === 'image-resizer') return ACCENT_IMAGE
@@ -69,9 +69,9 @@ function getBlockFormation(
       return { z: 0.42, rotX: 0, rotY: 0, scale: 1.04, color: activeAccent }
     }
     if (isBorder) {
-      return { z: 0.24, rotX: 0, rotY: 0, scale: 0.98, color: PORCELAIN_PRIMARY }
+      return { z: 0.24, rotX: 0, rotY: 0, scale: 0.98, color: OUTER_CHARCOAL_ALT }
     }
-    return { z: -0.22, rotX: 0, rotY: 0, scale: 0.88, color: PORCELAIN_RECESSED }
+    return { z: -0.22, rotX: 0, rotY: 0, scale: 0.88, color: OUTER_CHARCOAL_DIM }
   }
 
   if (hoveredToolId === 'pdf-converter') {
@@ -82,7 +82,7 @@ function getBlockFormation(
       rotX: 0.08,
       rotY: -0.24,
       scale: isCenter ? 1.04 : 0.94,
-      color: isCenter || (isTopSheet && col >= row) ? activeAccent : PORCELAIN_PRIMARY,
+      color: isCenter || (isTopSheet && col >= row) ? activeAccent : OUTER_CHARCOAL,
     }
   }
 
@@ -94,12 +94,12 @@ function getBlockFormation(
       return { z: 0.44, rotX: 0, rotY: 0, scale: 1.03, color: activeAccent }
     }
     if (active) {
-      return { z: 0.2, rotX: 0, rotY: 0, scale: 0.96, color: PORCELAIN_PRIMARY }
+      return { z: 0.2, rotX: 0, rotY: 0, scale: 0.96, color: OUTER_CHARCOAL_ALT }
     }
-    return { z: -0.24, rotX: 0, rotY: 0, scale: 0.86, color: PORCELAIN_RECESSED }
+    return { z: -0.24, rotX: 0, rotY: 0, scale: 0.86, color: OUTER_CHARCOAL_DIM }
   }
 
-  // Idle formation: warm matte porcelain outer blocks + #4F1919 center hero cube
+  // Idle formation: matte charcoal-burgundy outer blocks + #8C2D2D center hero cube
   return {
     z: isCenter ? 0.3 : 0,
     rotX: 0,
@@ -108,8 +108,8 @@ function getBlockFormation(
     color: isCenter
       ? activeAccent
       : (row + col) % 2 === 0
-        ? PORCELAIN_PRIMARY
-        : PORCELAIN_SECONDARY,
+        ? OUTER_CHARCOAL
+        : OUTER_CHARCOAL_ALT,
   }
 }
 
@@ -168,18 +168,12 @@ function KineticBlock({
   })
 
   return (
-    <mesh
-      ref={meshRef}
-      position={[baseX, baseY, 0]}
-      geometry={geometry}
-      castShadow
-      receiveShadow
-    >
+    <mesh ref={meshRef} position={[baseX, baseY, 0]} geometry={geometry}>
       <meshStandardMaterial
         ref={materialRef}
-        color="#F5EAEA"
-        roughness={0.55}
-        metalness={0.08}
+        color="#2A2121"
+        roughness={0.45}
+        metalness={0.35}
       />
     </mesh>
   )
@@ -252,40 +246,27 @@ function KineticGridStage({
 
   return (
     <>
-      <color attach="background" args={['#FFEFEF']} />
+      <color attach="background" args={['#120E0E']} />
 
       <SceneSubtreeBoundary>
         <Suspense fallback={null}>
-          <Environment preset="studio" environmentIntensity={0.42} />
+          <Environment preset="city" environmentIntensity={0.85} />
         </Suspense>
       </SceneSubtreeBoundary>
 
-      <ambientLight intensity={0.48} color="#FFF8F8" />
-      <directionalLight
-        castShadow
-        position={[5, 6, 6]}
-        intensity={1.15}
-        color="#FFFDF9"
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0004}
-        shadow-camera-left={-3.5}
-        shadow-camera-right={3.5}
-        shadow-camera-top={3.5}
-        shadow-camera-bottom={-3.5}
-        shadow-camera-near={1}
-        shadow-camera-far={18}
-      />
-      <directionalLight position={[-4.5, 4, -5]} intensity={0.55} color="#D2B7B7" />
+      <ambientLight intensity={0.28} color="#FFEFEF" />
+      <directionalLight position={[5, 6, 5]} intensity={1.25} color="#FFEFEF" />
+      <directionalLight position={[-4.5, 4, -5]} intensity={0.85} color="#A76E6E" />
 
       <group rotation={[0.25, -0.35, 0]}>
         <group ref={interactiveGroupRef}>
-          {/* Synced accent point light from the center hero cube */}
+          {/* Synced point light from center hero cube */}
           <pointLight
             ref={centerLightRef}
             position={[0, 0, 0.85]}
-            color="#4F1919"
-            intensity={3.0}
-            distance={4.5}
+            color="#8C2D2D"
+            intensity={4.2}
+            distance={4.8}
             decay={2}
           />
 
@@ -334,19 +315,23 @@ function ToolCard({
 }) {
   const cardRef = useRef<HTMLButtonElement>(null)
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, hovered: false })
+  const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false })
   const Icon = tool.icon
 
   const handleMouseMove = (event: React.MouseEvent<HTMLButtonElement>) => {
     const el = cardRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
-    const px = (event.clientX - rect.left) / rect.width - 0.5
-    const py = (event.clientY - rect.top) / rect.height - 0.5
+    const localX = event.clientX - rect.left
+    const localY = event.clientY - rect.top
+    const px = localX / rect.width - 0.5
+    const py = localY / rect.height - 0.5
     setTilt({
       rx: -py * 4,
       ry: px * 4,
       hovered: true,
     })
+    setSpotlight({ x: localX, y: localY, active: true })
   }
 
   const handleMouseEnter = () => {
@@ -356,6 +341,7 @@ function ToolCard({
 
   const handleMouseLeave = () => {
     setTilt({ rx: 0, ry: 0, hovered: false })
+    setSpotlight((prev) => ({ ...prev, active: false }))
     onHoverChange(null)
   }
 
@@ -377,52 +363,65 @@ function ToolCard({
       }}
       style={{
         transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(${tilt.hovered ? -3 : 0}px)`,
-        borderColor: tilt.hovered ? tool.accentColor : '#D2B7B7',
         boxShadow: tilt.hovered
-          ? `0 16px 30px -14px ${tool.accentColor}4D, 0 4px 10px -4px rgba(79, 25, 25, 0.12)`
-          : '0 1px 2px rgba(79, 25, 25, 0.04)',
+          ? `0 16px 32px -14px ${tool.accentColor}55, 0 6px 14px -6px rgba(0, 0, 0, 0.5)`
+          : 'none',
       }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#FFFFFF] text-left transition-[transform,border-color,box-shadow] duration-200 ease-out"
+      className="group relative flex h-full rounded-2xl bg-[#3A2626] p-px text-left transition-[transform,box-shadow] duration-200 ease-out"
     >
-      {/* Crisp 4px top accent bar */}
-      <div className="h-1 w-full shrink-0" style={{ backgroundColor: tool.accentColor }} />
+      {/* Cursor-tracking colored border glow */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-200"
+        style={{
+          opacity: spotlight.active ? 1 : 0,
+          background: `radial-gradient(220px circle at ${spotlight.x}px ${spotlight.y}px, ${tool.accentColor}, ${tool.accentColor}40 45%, transparent 72%)`,
+        }}
+      />
 
-      <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <span
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
-              style={{ backgroundColor: tool.accentColor }}
-            >
-              <Icon className="h-5 w-5" />
-            </span>
+      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[15px] bg-[#1C1616]">
+        {/* 4px top accent stripe */}
+        <div className="h-1 w-full shrink-0" style={{ backgroundColor: tool.accentColor }} />
 
-            <span
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{
-                backgroundColor: `${tool.accentColor}14`,
-                color: tool.accentColor,
-                border: `1px solid ${tool.accentColor}38`,
-              }}
-            >
-              {tool.category}
-            </span>
+        <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
+                style={{ backgroundColor: tool.accentColor }}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: `${tool.accentColor}22`,
+                  color: tool.accentColor,
+                  border: `1px solid ${tool.accentColor}55`,
+                }}
+              >
+                {tool.category}
+              </span>
+            </div>
+
+            <h2 className="mt-3.5 text-base font-semibold tracking-tight text-[#FFEFEF]">
+              {tool.name}
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#A76E6E]">
+              {tool.description}
+            </p>
           </div>
 
-          <h2 className="mt-3.5 text-base font-semibold tracking-tight text-[#4F1919]">
-            {tool.name}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#6E4747]">{tool.description}</p>
-        </div>
-
-        <div className="mt-4 pt-1">
-          <span
-            className="inline-flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-opacity duration-200 group-hover:opacity-95"
-            style={{ backgroundColor: tool.accentColor }}
-          >
-            <span>Open tool</span>
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </span>
+          <div className="mt-4 pt-1">
+            <span
+              className="inline-flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-opacity duration-200 group-hover:opacity-95"
+              style={{ backgroundColor: tool.accentColor }}
+            >
+              <span>Open tool</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </span>
+          </div>
         </div>
       </div>
     </button>
@@ -503,33 +502,33 @@ export function Landing3D({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative min-h-[calc(100vh-3.5rem)] w-full bg-[#FFEFEF]"
+      className="relative min-h-[calc(100vh-3.5rem)] w-full bg-[#120E0E]"
     >
       <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col justify-center px-4 py-4 sm:px-6 sm:py-5">
         {/* Split Hero */}
         <section className="grid items-center gap-6 lg:grid-cols-12">
           {/* Left: Headline & Tagline */}
           <div className="space-y-3 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D2B7B7] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#6E4747]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#4F1919]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#3A2626] bg-[#1C1616] px-3 py-1 text-xs font-medium text-[#A76E6E]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#8C2D2D]" />
               <span>100% Local • Zero Uploads</span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#4F1919] sm:text-3xl lg:text-[38px] lg:leading-[1.12]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#FFEFEF] sm:text-3xl lg:text-[38px] lg:leading-[1.12]">
               Private utilities, kept inside your browser.
             </h1>
 
-            <p className="max-w-lg text-sm leading-relaxed text-[#6E4747]">
+            <p className="max-w-lg text-sm leading-relaxed text-[#A76E6E]">
               Resize images, convert PDFs, and generate QR codes with zero cloud processing,
               tracking, or storage.
             </p>
 
             <div className="pt-0.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D2B7B7] bg-[#FFFFFF] px-3.5 py-1.5 text-xs text-[#6E4747]">
-                <Upload className="h-3.5 w-3.5 text-[#4F1919]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#3A2626] bg-[#1C1616] px-3.5 py-1.5 text-xs text-[#A76E6E]">
+                <Upload className="h-3.5 w-3.5 text-[#8C2D2D]" />
                 <span>
-                  Drop an <span className="font-semibold text-[#4F1919]">image</span> or{' '}
-                  <span className="font-semibold text-[#4F1919]">PDF</span> anywhere to launch
+                  Drop an <span className="font-semibold text-[#FFEFEF]">image</span> or{' '}
+                  <span className="font-semibold text-[#FFEFEF]">PDF</span> anywhere to launch
                 </span>
               </div>
             </div>
@@ -540,7 +539,6 @@ export function Landing3D({
             <div ref={stageRef} className="relative h-[215px] w-full sm:h-[250px]">
               <CanvasErrorBoundary>
                 <Canvas
-                  shadows
                   dpr={[1, 1.5]}
                   camera={{ position: [0, 0, 6.4], fov: 36 }}
                   gl={{ antialias: true, powerPreference: 'low-power' }}
@@ -556,7 +554,7 @@ export function Landing3D({
         </section>
 
         {dropError && (
-          <div className="mt-4 rounded-xl border border-[#7F1D1D] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#7F1D1D]">
+          <div className="mt-4 rounded-xl border border-[#E11D48] bg-[#1C1616] px-4 py-2 text-xs font-medium text-[#FFEFEF]">
             {dropError}
           </div>
         )}
@@ -576,13 +574,15 @@ export function Landing3D({
 
       {/* Smart drop overlay */}
       {isDraggingFile && (
-        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-[#FFEFEF]/95 p-6">
-          <div className="flex w-full max-w-lg flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#4F1919] bg-[#FFFFFF] px-8 py-14 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4F1919] text-white">
+        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-[#120E0E]/95 p-6">
+          <div className="flex w-full max-w-lg flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#8C2D2D] bg-[#1C1616] px-8 py-14 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8C2D2D] text-[#FFEFEF]">
               <Upload className="h-6 w-6" />
             </span>
-            <p className="mt-4 text-base font-semibold text-[#4F1919]">Drop file to launch tool</p>
-            <p className="mt-1.5 text-xs text-[#6E4747]">
+            <p className="mt-4 text-base font-semibold text-[#FFEFEF]">
+              Drop file to launch tool
+            </p>
+            <p className="mt-1.5 text-xs text-[#A76E6E]">
               Images open in Image Resizer • PDFs open in PDF Converter
             </p>
           </div>

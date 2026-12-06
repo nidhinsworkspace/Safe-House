@@ -55,7 +55,7 @@ function SearchModalDialog({
       title: 'Home',
       subtitle: 'Return to the Safe House landing page',
       badge: 'Landing',
-      accentColor: '#4F1919',
+      accentColor: '#8C2D2D',
       keywords: ['home', 'landing', 'start', 'safe house'],
       icon: Home,
       onSelect: () => {
@@ -116,18 +116,18 @@ function SearchModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#4F1919]/35 px-4 pt-[14vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#120E0E]/85 px-4 pt-[14vh]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Search tools"
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#D2B7B7] bg-[#FFFFFF] shadow-lg"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#3A2626] bg-[#1C1616]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[#D2B7B7] px-4 py-3.5">
-          <Search className="h-4 w-4 shrink-0 text-[#4F1919]" />
+        <div className="flex items-center gap-3 border-b border-[#3A2626] px-4 py-3.5">
+          <Search className="h-4 w-4 shrink-0 text-[#8C2D2D]" />
           <input
             ref={inputRef}
             type="text"
@@ -137,7 +137,7 @@ function SearchModalDialog({
               setSelectedIndex(0)
             }}
             placeholder="Search tools..."
-            className="w-full bg-transparent text-sm text-[#4F1919] placeholder-[#6E4747]/70 outline-none"
+            className="w-full bg-transparent text-sm text-[#FFEFEF] placeholder-[#A76E6E]/70 outline-none"
           />
           {query && (
             <button
@@ -148,12 +148,12 @@ function SearchModalDialog({
                 inputRef.current?.focus()
               }}
               aria-label="Clear search"
-              className="rounded-md p-1 text-[#6E4747] transition-colors hover:bg-[#FFEFEF] hover:text-[#4F1919]"
+              className="rounded-md p-1 text-[#A76E6E] transition-colors hover:bg-[#241C1C] hover:text-[#FFEFEF]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-          <kbd className="hidden rounded border border-[#D2B7B7] bg-[#FFEFEF] px-1.5 py-0.5 font-mono text-[10px] text-[#6E4747] sm:inline-block">
+          <kbd className="hidden rounded border border-[#3A2626] bg-[#120E0E] px-1.5 py-0.5 font-mono text-[10px] text-[#A76E6E] sm:inline-block">
             ESC
           </kbd>
         </div>
@@ -161,8 +161,8 @@ function SearchModalDialog({
         <div className="max-h-80 overflow-y-auto p-2">
           {filteredItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-sm font-medium text-[#4F1919]">No matching tools</p>
-              <p className="mt-1 text-xs text-[#6E4747]">
+              <p className="text-sm font-medium text-[#FFEFEF]">No matching tools</p>
+              <p className="mt-1 text-xs text-[#A76E6E]">
                 Try searching by tool name or file format.
               </p>
             </div>
@@ -178,7 +178,7 @@ function SearchModalDialog({
                       onClick={item.onSelect}
                       onMouseEnter={() => setSelectedIndex(index)}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                        isSelected ? 'bg-[#FFEFEF]' : 'hover:bg-[#FFF8F8]'
+                        isSelected ? 'bg-[#261D1D]' : 'hover:bg-[#211919]'
                       }`}
                     >
                       <span
@@ -190,20 +190,20 @@ function SearchModalDialog({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-[#4F1919]">
+                          <span className="truncate text-sm font-semibold text-[#FFEFEF]">
                             {item.title}
                           </span>
                           <span
                             className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                             style={{
-                              backgroundColor: `${item.accentColor}14`,
+                              backgroundColor: `${item.accentColor}22`,
                               color: item.accentColor,
                             }}
                           >
                             {item.badge}
                           </span>
                         </div>
-                        <p className="truncate text-xs text-[#6E4747]">{item.subtitle}</p>
+                        <p className="truncate text-xs text-[#A76E6E]">{item.subtitle}</p>
                       </div>
 
                       {isSelected && (
@@ -220,22 +220,22 @@ function SearchModalDialog({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#D2B7B7] bg-[#FFF8F8] px-4 py-2 text-[11px] text-[#6E4747]">
+        <div className="flex items-center justify-between border-t border-[#3A2626] bg-[#151010] px-4 py-2 text-[11px] text-[#A76E6E]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[#D2B7B7] bg-[#FFFFFF] px-1 py-0.5 font-mono text-[10px] text-[#4F1919]">
+              <kbd className="rounded border border-[#3A2626] bg-[#120E0E] px-1 py-0.5 font-mono text-[10px] text-[#FFEFEF]">
                 ↑↓
               </kbd>
               Navigate
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[#D2B7B7] bg-[#FFFFFF] px-1 py-0.5 font-mono text-[10px] text-[#4F1919]">
+              <kbd className="rounded border border-[#3A2626] bg-[#120E0E] px-1 py-0.5 font-mono text-[10px] text-[#FFEFEF]">
                 ↵
               </kbd>
               Open
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[#6E4747]">
+          <span className="font-mono text-[11px] text-[#A76E6E]">
             {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
           </span>
         </div>
