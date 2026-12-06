@@ -1,25 +1,57 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Menu, Search } from 'lucide-react'
-import { DashboardHome } from './components/DashboardHome'
+import { ArrowLeft, Search, Terminal } from 'lucide-react'
+import { Landing3D } from './components/Landing3D'
 import { SearchModal } from './components/SearchModal'
-import { Sidebar } from './components/Sidebar'
-import { TOOL_REGISTRY, getToolById, getToolCategories } from './registry'
+import { TOOL_REGISTRY, getToolById } from './registry'
+
+function isImageFile(file: File): boolean {
+  if (file.type.startsWith('image/')) return true
+  return /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(file.name)
+}
+
+function isPdfFile(file: File): boolean {
+  if (file.type === 'application/pdf') return true
+  return /\.pdf$/i.test(file.name)
+}
 
 export function App() {
   const [activeToolId, setActiveToolId] = useState<string | null>(null)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [preloadedFile, setPreloadedFile] = useState<File | null>(null)
+  const [dropError, setDropError] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
 
   const activeTool = getToolById(activeToolId)
-  const categories = getToolCategories()
 
   const handleCloseSearch = useCallback(() => {
     setSearchOpen(false)
   }, [])
 
-  const handleToggleSidebar = useCallback(() => {
-    setSidebarCollapsed((prev) => !prev)
+  const handleSelectTool = useCallback((id: string | null) => {
+    setPreloadedFile(null)
+    setDropError(null)
+    setActiveToolId(id)
+  }, [])
+
+  const handleConsumeInitialFile = useCallback(() => {
+    setPreloadedFile(null)
+  }, [])
+
+  const handleLandingDropFile = useCallback((file: File) => {
+    if (isImageFile(file)) {
+      setDropError(null)
+      setPreloadedFile(file)
+      setActiveToolId('image-resizer')
+      return
+    }
+
+    if (isPdfFile(file)) {
+      setDropError(null)
+      setPreloadedFile(file)
+      setActiveToolId('pdf-converter')
+      return
+    }
+
+    setDropError(`Unsupported file "${file.name}". Drop an image or a PDF.`)
   }, [])
 
   useEffect(() => {
@@ -37,125 +69,93 @@ export function App() {
   const ActiveToolComponent = activeTool?.component
 
   return (
-    <div className="flex min-h-screen bg-[#121212] text-[#EDEDED]">
-      <Sidebar
-        tools={TOOL_REGISTRY}
-        activeToolId={activeToolId}
-        collapsed={sidebarCollapsed}
-        mobileOpen={mobileMenuOpen}
-        onSelectTool={setActiveToolId}
-        onToggleCollapse={handleToggleSidebar}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-        onOpenSearch={() => setSearchOpen(true)}
-      />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-[#242424] bg-[#121212]/90 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-h-screen flex-col bg-[#141413] text-[#ECEBE4]">
+      {/* Minimal top bar */}
+      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-[#2B2B28] bg-[#141413] px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          {activeTool ? (
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] text-[#9A9A9A] transition-colors hover:text-[#EDEDED] lg:hidden"
+              onClick={() => handleSelectTool(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B28] bg-[#1C1C1A] px-3 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#E5D07B] hover:text-[#E5D07B]"
             >
-              <Menu className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back</span>
             </button>
-
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => setActiveToolId(null)}
-                className={`truncate transition-colors ${
-                  activeTool
-                    ? 'text-[#787878] hover:text-[#EDEDED]'
-                    : 'font-medium text-[#EDEDED]'
-                }`}
-              >
-                Workspace
-              </button>
-              {activeTool && (
-                <>
-                  <span className="text-[#4B4B4B]">/</span>
-                  <span className="truncate font-medium text-[#EDEDED]">
-                    {activeTool.name}
-                  </span>
-                  <span className="hidden rounded border border-[#2B2B2B] bg-[#1E1E1E] px-2 py-0.5 text-[11px] text-[#9A9A9A] sm:inline-block">
-                    {activeTool.category}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
+          ) : null}
 
           <button
             type="button"
-            onClick={() => setSearchOpen(true)}
-            className="inline-flex items-center gap-2.5 rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] px-3 py-1.5 text-xs text-[#9A9A9A] transition-colors hover:border-[#383838] hover:bg-[#242424] hover:text-[#EDEDED]"
+            onClick={() => handleSelectTool(null)}
+            className="flex items-center gap-2.5 text-left"
           >
-            <Search className="h-3.5 w-3.5 text-[#9A9A9A]" />
-            <span className="hidden sm:inline">Search tools...</span>
-            <kbd className="rounded border border-[#303030] bg-[#141414] px-1.5 py-0.5 font-mono text-[10px] text-[#E5D07B]">
-              Ctrl K
-            </kbd>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E5D07B] text-[#141413]">
+              <Terminal className="h-4 w-4 stroke-[2.25]" />
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-[#ECEBE4]">
+              AI Tools
+            </span>
           </button>
-        </header>
 
-        {/* Main workspace */}
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">
-            {activeTool && ActiveToolComponent ? (
-              <div className="space-y-6">
-                <div className="flex flex-col gap-3 border-b border-[#242424] pb-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3.5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2E2E2E] bg-[#1E1E1E] text-[#E5D07B]">
-                      <activeTool.icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h1 className="text-xl font-semibold tracking-tight text-[#EDEDED]">
-                          {activeTool.name}
-                        </h1>
-                        {activeTool.badge && (
-                          <span className="rounded border border-[#E5D07B]/25 bg-[#E5D07B]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#E5D07B]">
-                            {activeTool.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-sm text-[#9A9A9A]">{activeTool.description}</p>
-                    </div>
-                  </div>
+          {activeTool ? (
+            <div className="hidden items-center gap-2 text-sm sm:flex">
+              <span className="text-[#8A8880]">/</span>
+              <span className="truncate font-medium text-[#ECEBE4]">{activeTool.name}</span>
+            </div>
+          ) : null}
+        </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveToolId(null)}
-                    className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] px-3 py-1.5 text-xs font-medium text-[#9A9A9A] transition-colors hover:border-[#383838] hover:text-[#EDEDED] sm:self-auto"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Overview</span>
-                  </button>
-                </div>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="inline-flex items-center gap-2.5 rounded-lg border border-[#2B2B28] bg-[#1C1C1A] px-3 py-1.5 text-xs text-[#8A8880] transition-colors hover:border-[#3A3A36] hover:text-[#ECEBE4]"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Search...</span>
+          <kbd className="rounded border border-[#2B2B28] bg-[#141413] px-1.5 py-0.5 font-mono text-[10px] text-[#E5D07B]">
+            Ctrl K
+          </kbd>
+        </button>
+      </header>
 
-                <ActiveToolComponent />
+      {/* Landing 3D or active tool workspace */}
+      {activeTool && ActiveToolComponent ? (
+        <main className="flex-1 px-4 py-8 sm:px-6">
+          <div className="mx-auto max-w-6xl space-y-6">
+            <div className="flex items-start gap-3.5 border-b border-[#2B2B28] pb-5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2B28] bg-[#1C1C1A] text-[#E5D07B]">
+                <activeTool.icon className="h-5 w-5" />
+              </span>
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-[#ECEBE4]">
+                  {activeTool.name}
+                </h1>
+                <p className="mt-1 text-sm text-[#8A8880]">{activeTool.description}</p>
               </div>
-            ) : (
-              <DashboardHome
-                tools={TOOL_REGISTRY}
-                categories={categories}
-                onSelectTool={(id) => setActiveToolId(id)}
-                onOpenSearch={() => setSearchOpen(true)}
-              />
-            )}
+            </div>
+
+            <ActiveToolComponent
+              initialFile={preloadedFile}
+              onConsumeInitialFile={handleConsumeInitialFile}
+            />
           </div>
         </main>
-      </div>
+      ) : (
+        <main className="flex-1">
+          <Landing3D
+            tools={TOOL_REGISTRY}
+            onSelectTool={(id) => handleSelectTool(id)}
+            onDropFile={handleLandingDropFile}
+            dropError={dropError}
+          />
+        </main>
+      )}
 
       <SearchModal
         open={searchOpen}
         tools={TOOL_REGISTRY}
         onClose={handleCloseSearch}
-        onSelectTool={setActiveToolId}
-        onToggleSidebar={handleToggleSidebar}
+        onSelectTool={handleSelectTool}
       />
     </div>
   )

@@ -9,6 +9,7 @@ import {
   Unlock,
   Upload,
 } from 'lucide-react'
+import type { ToolComponentProps } from '../types/tool'
 
 type OutputFormat = 'image/png' | 'image/jpeg' | 'image/webp'
 
@@ -27,6 +28,9 @@ const FORMAT_OPTIONS: FormatOption[] = [
 
 const SCALE_PRESETS = [0.25, 0.5, 0.75, 1] as const
 const MAX_DIMENSION = 10000
+
+const CHECKERBOARD_DATA_URI =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect width='10' height='10' fill='%231A1A18'/%3E%3Crect x='10' y='10' width='10' height='10' fill='%231A1A18'/%3E%3C/svg%3E\")"
 
 interface SourceImage {
   name: string
@@ -71,7 +75,12 @@ function getDefaultFormat(mime: string): OutputFormat {
   return 'image/png'
 }
 
-export function ImageResizer() {
+function isSupportedImageFile(file: File): boolean {
+  if (file.type.startsWith('image/')) return true
+  return /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(file.name)
+}
+
+export function ImageResizer({ initialFile, onConsumeInitialFile }: ToolComponentProps) {
   const [source, setSource] = useState<SourceImage | null>(null)
   const [width, setWidth] = useState<number>(0)
   const [height, setHeight] = useState<number>(0)
@@ -88,6 +97,7 @@ export function ImageResizer() {
   const sourceUrlRef = useRef<string | null>(null)
   const outputUrlRef = useRef<string | null>(null)
   const renderSeqRef = useRef<number>(0)
+  const consumedInitialRef = useRef<File | null>(null)
 
   const selectedFormat = useMemo(
     () => FORMAT_OPTIONS.find((option) => option.mime === format) ?? FORMAT_OPTIONS[0],
@@ -117,12 +127,11 @@ export function ImageResizer() {
 
   const loadImageFile = useCallback(
     (file: File) => {
-      if (!file.type.startsWith('image/')) {
+      if (!isSupportedImageFile(file)) {
         setError('Please select a valid image file (PNG, JPEG, WebP, GIF, SVG, etc.).')
         return
       }
 
-      setError(null)
       const objectUrl = URL.createObjectURL(file)
       const img = new window.Image()
 
@@ -133,6 +142,7 @@ export function ImageResizer() {
         const nextWidth = clampDimension(img.naturalWidth)
         const nextHeight = clampDimension(img.naturalHeight)
 
+        setError(null)
         setSource({
           name: file.name,
           mime: file.type || 'image/png',
@@ -159,7 +169,16 @@ export function ImageResizer() {
     [revokeSourceUrl],
   )
 
-  // Render resized image via HTML5 Canvas whenever source or settings change
+  useEffect(() => {
+    if (!initialFile || consumedInitialRef.current === initialFile) return
+    consumedInitialRef.current = initialFile
+    const timer = window.setTimeout(() => {
+      loadImageFile(initialFile)
+      onConsumeInitialFile?.()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [initialFile, loadImageFile, onConsumeInitialFile])
+
   useEffect(() => {
     if (!source || width < 1 || height < 1) return
 
@@ -340,7 +359,7 @@ export function ImageResizer() {
       />
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200">
+        <div className="rounded-xl border border-red-500/35 bg-[#1C1C1A] px-4 py-3 text-xs text-red-300">
           {error}
         </div>
       )}
@@ -373,21 +392,21 @@ export function ImageResizer() {
           onDrop={handleDrop}
           className={`flex min-h-[320px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
             isDragging
-              ? 'border-[#E5D07B] bg-[#E5D07B]/5'
-              : 'border-[#2E2E2E] bg-[#1E1E1E] hover:border-[#E5D07B]/50 hover:bg-[#222222]'
+              ? 'border-[#E5D07B] bg-[#22221F]'
+              : 'border-[#2B2B28] bg-[#1C1C1A] hover:border-[#E5D07B]'
           }`}
         >
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2F2F2F] bg-[#161616] text-[#E5D07B]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B]">
             <Upload className="h-6 w-6" />
           </span>
-          <h2 className="mt-4 text-base font-medium text-[#EDEDED]">
+          <h2 className="mt-4 text-base font-medium text-[#ECEBE4]">
             Drop an image here, or click to upload
           </h2>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#9A9A9A]">
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#8A8880]">
             Supports PNG, JPEG, WebP, GIF, and SVG. Processing runs locally in your browser using
             the HTML5 Canvas API.
           </p>
-          <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#121212]">
+          <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#141413]">
             <ImageIcon className="h-3.5 w-3.5" />
             Choose Image
           </span>
@@ -396,7 +415,6 @@ export function ImageResizer() {
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Controls Column */}
           <div className="space-y-4 lg:col-span-5">
-            {/* Source summary + replace/clear */}
             <section
               onDragEnter={(event) => {
                 event.preventDefault()
@@ -408,23 +426,25 @@ export function ImageResizer() {
               }}
               onDragLeave={(event) => {
                 event.preventDefault()
-                setIsDragging(false)
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setIsDragging(false)
+                }
               }}
               onDrop={handleDrop}
-              className={`rounded-xl border bg-[#1E1E1E] p-4 transition-colors ${
-                isDragging ? 'border-[#E5D07B]' : 'border-[#2B2B2B]'
+              className={`rounded-xl border bg-[#1C1C1A] p-4 transition-colors ${
+                isDragging ? 'border-[#E5D07B]' : 'border-[#2B2B28]'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-[#EDEDED]">
+                  <div className="truncate text-sm font-medium text-[#ECEBE4]">
                     {source.name}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#9A9A9A]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#8A8880]">
                     <span>
                       {source.width} × {source.height}
                     </span>
-                    <span className="text-[#4A4A4A]">•</span>
+                    <span>•</span>
                     <span>{formatBytes(source.size)}</span>
                   </div>
                 </div>
@@ -433,7 +453,7 @@ export function ImageResizer() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-lg border border-[#2B2B2B] bg-[#161616] px-2.5 py-1.5 text-xs font-medium text-[#EDEDED] transition-colors hover:border-[#3A3A3A] hover:bg-[#242424]"
+                    className="rounded-lg border border-[#2B2B28] bg-[#141413] px-2.5 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#3A3A36]"
                   >
                     Replace
                   </button>
@@ -442,7 +462,7 @@ export function ImageResizer() {
                     onClick={handleClear}
                     title="Remove image"
                     aria-label="Remove image"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] transition-colors hover:border-red-500/40 hover:text-red-300"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B28] bg-[#141413] text-[#8A8880] transition-colors hover:border-red-500/40 hover:text-red-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -451,9 +471,9 @@ export function ImageResizer() {
             </section>
 
             {/* Dimensions & Aspect Lock */}
-            <section className="rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-5">
+            <section className="rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-medium uppercase tracking-wider text-[#9A9A9A]">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-[#8A8880]">
                   Dimensions (px)
                 </h3>
                 <button
@@ -462,8 +482,8 @@ export function ImageResizer() {
                   aria-pressed={aspectLocked}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                     aspectLocked
-                      ? 'border-[#E5D07B]/40 bg-[#E5D07B]/10 text-[#E5D07B]'
-                      : 'border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] hover:text-[#EDEDED]'
+                      ? 'border-[#E5D07B] bg-[#141413] text-[#E5D07B]'
+                      : 'border-[#2B2B28] bg-[#141413] text-[#8A8880] hover:text-[#ECEBE4]'
                   }`}
                 >
                   {aspectLocked ? (
@@ -484,7 +504,7 @@ export function ImageResizer() {
                 <div>
                   <label
                     htmlFor="resizer-width"
-                    className="block text-xs font-medium text-[#9A9A9A]"
+                    className="block text-xs font-medium text-[#8A8880]"
                   >
                     Width
                   </label>
@@ -496,14 +516,14 @@ export function ImageResizer() {
                     value={widthInput}
                     onChange={(event) => handleWidthChange(event.target.value)}
                     onBlur={handleDimensionBlur}
-                    className="mt-1.5 w-full rounded-lg border border-[#2B2B2B] bg-[#161616] px-3 py-2 font-mono text-sm text-[#EDEDED] outline-none transition-colors focus:border-[#E5D07B]/70"
+                    className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 font-mono text-sm text-[#ECEBE4] outline-none transition-colors focus:border-[#E5D07B]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="resizer-height"
-                    className="block text-xs font-medium text-[#9A9A9A]"
+                    className="block text-xs font-medium text-[#8A8880]"
                   >
                     Height
                   </label>
@@ -515,7 +535,7 @@ export function ImageResizer() {
                     value={heightInput}
                     onChange={(event) => handleHeightChange(event.target.value)}
                     onBlur={handleDimensionBlur}
-                    className="mt-1.5 w-full rounded-lg border border-[#2B2B2B] bg-[#161616] px-3 py-2 font-mono text-sm text-[#EDEDED] outline-none transition-colors focus:border-[#E5D07B]/70"
+                    className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 font-mono text-sm text-[#ECEBE4] outline-none transition-colors focus:border-[#E5D07B]"
                   />
                 </div>
               </div>
@@ -533,8 +553,8 @@ export function ImageResizer() {
                       onClick={() => handleScalePreset(factor)}
                       className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                         isCurrent
-                          ? 'border-[#E5D07B]/45 bg-[#E5D07B]/15 text-[#E5D07B]'
-                          : 'border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] hover:text-[#EDEDED]'
+                          ? 'border-[#E5D07B] bg-[#141413] text-[#E5D07B]'
+                          : 'border-[#2B2B28] bg-[#141413] text-[#8A8880] hover:text-[#ECEBE4]'
                       }`}
                     >
                       {pct === 100 ? (
@@ -552,9 +572,9 @@ export function ImageResizer() {
             </section>
 
             {/* Format & Quality */}
-            <section className="rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-5 space-y-4">
+            <section className="space-y-4 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
               <div>
-                <h3 className="text-xs font-medium uppercase tracking-wider text-[#9A9A9A]">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-[#8A8880]">
                   Output Format
                 </h3>
                 <div className="mt-3 grid grid-cols-3 gap-2">
@@ -567,8 +587,8 @@ export function ImageResizer() {
                         onClick={() => setFormat(option.mime)}
                         className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                           active
-                            ? 'border-[#E5D07B] bg-[#E5D07B] text-[#121212]'
-                            : 'border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] hover:border-[#3A3A3A] hover:text-[#EDEDED]'
+                            ? 'border-[#E5D07B] bg-[#E5D07B] text-[#141413]'
+                            : 'border-[#2B2B28] bg-[#141413] text-[#8A8880] hover:border-[#3A3A36] hover:text-[#ECEBE4]'
                         }`}
                       >
                         {option.label}
@@ -583,7 +603,7 @@ export function ImageResizer() {
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="resizer-quality"
-                      className="text-xs font-medium text-[#9A9A9A]"
+                      className="text-xs font-medium text-[#8A8880]"
                     >
                       Quality ({selectedFormat.label})
                     </label>
@@ -598,21 +618,21 @@ export function ImageResizer() {
                     max={100}
                     value={quality}
                     onChange={(event) => setQuality(Number.parseInt(event.target.value, 10))}
-                    className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-[#2B2B2B] accent-[#E5D07B]"
+                    className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-[#2B2B28] accent-[#E5D07B]"
                   />
-                  <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+                  <div className="mt-1 flex justify-between font-mono text-[10px] text-[#8A8880]">
                     <span>Smallest</span>
                     <span>Best quality</span>
                   </div>
                 </div>
               ) : (
-                <p className="rounded-lg border border-[#282828] bg-[#161616] px-3 py-2 text-xs text-[#8A8A8A]">
+                <p className="rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-xs text-[#8A8880]">
                   PNG uses lossless compression — quality slider applies to JPEG and WebP.
                 </p>
               )}
 
               {format === 'image/jpeg' && (
-                <p className="rounded-lg border border-[#E5D07B]/20 bg-[#E5D07B]/5 px-3 py-2 text-xs text-[#CFC38A]">
+                <p className="rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-xs text-[#E5D07B]">
                   {isConvertingPngToJpeg
                     ? 'PNG → JPEG: transparent pixels are filled with solid white (#FFFFFF).'
                     : 'JPEG does not support alpha transparency; transparent areas fill with white.'}
@@ -621,17 +641,15 @@ export function ImageResizer() {
             </section>
 
             {/* File size comparison & Download */}
-            <section className="rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-5 space-y-4">
+            <section className="space-y-4 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-medium uppercase tracking-wider text-[#9A9A9A]">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-[#8A8880]">
                   File Size Comparison
                 </h3>
                 {sizeDeltaPercent !== null && (
                   <span
-                    className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${
-                      sizeDeltaPercent <= 0
-                        ? 'bg-[#E5D07B]/15 text-[#E5D07B]'
-                        : 'bg-[#2A2A2A] text-[#CCCCCC]'
+                    className={`rounded-md border border-[#2B2B28] bg-[#141413] px-2 py-0.5 font-mono text-[11px] font-medium ${
+                      sizeDeltaPercent <= 0 ? 'text-[#E5D07B]' : 'text-[#ECEBE4]'
                     }`}
                   >
                     {sizeDeltaPercent > 0 ? '+' : ''}
@@ -640,27 +658,27 @@ export function ImageResizer() {
                 )}
               </div>
 
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-[#282828] bg-[#161616] p-3.5">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-[#2B2B28] bg-[#141413] p-3.5">
                 <div>
-                  <div className="text-[11px] text-[#787878]">Original</div>
-                  <div className="mt-0.5 font-mono text-sm font-medium text-[#EDEDED]">
+                  <div className="text-[11px] text-[#8A8880]">Original</div>
+                  <div className="mt-0.5 font-mono text-sm font-medium text-[#ECEBE4]">
                     {formatBytes(source.size)}
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#787878]">
+                  <div className="mt-0.5 font-mono text-[11px] text-[#8A8880]">
                     {source.width}×{source.height}
                   </div>
                 </div>
 
-                <ArrowRight className="h-4 w-4 text-[#6B6B6B]" />
+                <ArrowRight className="h-4 w-4 text-[#8A8880]" />
 
                 <div className="text-right">
-                  <div className="text-[11px] text-[#787878]">
+                  <div className="text-[11px] text-[#8A8880]">
                     Resized ({selectedFormat.label})
                   </div>
                   <div className="mt-0.5 font-mono text-sm font-medium text-[#E5D07B]">
                     {output ? formatBytes(output.size) : 'Calculating...'}
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#787878]">
+                  <div className="mt-0.5 font-mono text-[11px] text-[#8A8880]">
                     {width}×{height}
                   </div>
                 </div>
@@ -670,7 +688,7 @@ export function ImageResizer() {
                 type="button"
                 disabled={!output}
                 onClick={handleDownload}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E5D07B] px-4 py-2.5 text-sm font-semibold text-[#121212] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E5D07B] px-4 py-2.5 text-sm font-semibold text-[#141413] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="h-4 w-4" />
                 <span>
@@ -682,37 +700,31 @@ export function ImageResizer() {
 
           {/* Live Preview Column */}
           <div className="lg:col-span-7">
-            <section className="flex h-full flex-col rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-5">
+            <section className="flex h-full flex-col rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-medium text-[#EDEDED]">Live Output Preview</h3>
-                  <p className="text-xs text-[#787878]">
+                  <h3 className="text-sm font-medium text-[#ECEBE4]">Live Output Preview</h3>
+                  <p className="text-xs text-[#8A8880]">
                     Rendered directly from the exported {selectedFormat.label} canvas buffer
                   </p>
                 </div>
-                <span className="rounded-md border border-[#2B2B2B] bg-[#161616] px-2.5 py-1 font-mono text-xs text-[#9A9A9A]">
+                <span className="rounded-md border border-[#2B2B28] bg-[#141413] px-2.5 py-1 font-mono text-xs text-[#8A8880]">
                   {width} × {height} px
                 </span>
               </div>
 
               <div
-                className="flex min-h-[360px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-[#282828] p-4"
-                style={{
-                  backgroundColor: '#141414',
-                  backgroundImage:
-                    'linear-gradient(45deg, #1B1B1B 25%, transparent 25%), linear-gradient(-45deg, #1B1B1B 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1B1B1B 75%), linear-gradient(-45deg, transparent 75%, #1B1B1B 75%)',
-                  backgroundSize: '20px 20px',
-                  backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
-                }}
+                className="flex min-h-[360px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-[#2B2B28] bg-[#141413] p-4"
+                style={{ backgroundImage: CHECKERBOARD_DATA_URI }}
               >
                 {output ? (
                   <img
                     src={output.url}
                     alt={`Resized preview (${output.width} by ${output.height})`}
-                    className="max-h-[520px] max-w-full rounded object-contain shadow-lg"
+                    className="max-h-[520px] max-w-full rounded border border-[#2B2B28] object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-[#787878]">Rendering preview...</span>
+                  <span className="text-xs text-[#8A8880]">Rendering preview...</span>
                 )}
               </div>
             </section>

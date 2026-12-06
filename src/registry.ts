@@ -1,10 +1,9 @@
 import { FileText, ImageIcon } from 'lucide-react'
 import { ImageResizer } from './tools/ImageResizer'
 import { PdfConverter } from './tools/PdfConverter'
-import { placeholderTool } from './tools/placeholder'
-import type { ToolDefinition } from './types/tool'
+import type { ToolComponentProps, ToolDefinition } from './types/tool'
 
-export type { ToolDefinition }
+export type { ToolComponentProps, ToolDefinition }
 
 const imageResizerTool: ToolDefinition = {
   id: 'image-resizer',
@@ -32,17 +31,9 @@ const pdfConverterTool: ToolDefinition = {
  * Central tool registry.
  * Import new tools from `./tools/<tool-file>` and add them to `TOOL_REGISTRY`.
  */
-export const TOOL_REGISTRY: ToolDefinition[] = [
-  imageResizerTool,
-  pdfConverterTool,
-  placeholderTool,
-]
+export const TOOL_REGISTRY: ToolDefinition[] = [imageResizerTool, pdfConverterTool]
 
 export function getToolById(id: string | null): ToolDefinition | undefined {
   if (!id) return undefined
   return TOOL_REGISTRY.find((tool) => tool.id === id)
-}
-
-export function getToolCategories(): string[] {
-  return Array.from(new Set(TOOL_REGISTRY.map((tool) => tool.category)))
 }

@@ -17,6 +17,7 @@ import {
 import { PDFDocument } from 'pdf-lib'
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url'
+import type { ToolComponentProps } from '../types/tool'
 
 GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -103,8 +104,10 @@ function canvasToBlob(
   })
 }
 
-export function PdfConverter() {
-  const [activeTab, setActiveTab] = useState<ConverterTab>('images-to-pdf')
+export function PdfConverter({ initialFile, onConsumeInitialFile }: ToolComponentProps) {
+  const [activeTab, setActiveTab] = useState<ConverterTab>(() =>
+    initialFile ? 'pdf-to-images' : 'images-to-pdf',
+  )
 
   // --- Images to PDF state ---
   const [imageItems, setImageItems] = useState<ImageQueueItem[]>([])
@@ -119,7 +122,7 @@ export function PdfConverter() {
   const imageItemsRef = useRef<ImageQueueItem[]>([])
 
   // --- PDF to Images state ---
-  const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [pdfFile, setPdfFile] = useState<File | null>(() => initialFile ?? null)
   const [pdfFormat, setPdfFormat] = useState<PdfImageFormat>('png')
   const [pdfScale, setPdfScale] = useState<number>(2)
   const [pdfPages, setPdfPages] = useState<RenderedPdfPage[]>([])
@@ -133,6 +136,7 @@ export function PdfConverter() {
   const pdfInputRef = useRef<HTMLInputElement>(null)
   const pdfPagesRef = useRef<RenderedPdfPage[]>([])
   const pdfRenderSeqRef = useRef<number>(0)
+  const consumedInitialRef = useRef<File | null>(null)
 
   useEffect(() => {
     imageItemsRef.current = imageItems
@@ -186,7 +190,6 @@ export function PdfConverter() {
       }
       accepted.push(item)
 
-      // Populate dimensions asynchronously for display
       const probe = new window.Image()
       probe.onload = () => {
         setImageItems((prev) =>
@@ -408,15 +411,29 @@ export function PdfConverter() {
     [clearPdfPages],
   )
 
-  const handlePdfFileSelected = (file: File) => {
-    const lower = file.name.toLowerCase()
-    if (file.type !== 'application/pdf' && !lower.endsWith('.pdf')) {
-      setPdfError('Please select a valid PDF file (.pdf).')
-      return
-    }
-    setPdfFile(file)
-    void renderPdfToImages(file, pdfFormat, pdfScale)
-  }
+  const handlePdfFileSelected = useCallback(
+    (file: File) => {
+      const lower = file.name.toLowerCase()
+      if (file.type !== 'application/pdf' && !lower.endsWith('.pdf')) {
+        setPdfError('Please select a valid PDF file (.pdf).')
+        return
+      }
+      setActiveTab('pdf-to-images')
+      setPdfFile(file)
+      void renderPdfToImages(file, pdfFormat, pdfScale)
+    },
+    [pdfFormat, pdfScale, renderPdfToImages],
+  )
+
+  useEffect(() => {
+    if (!initialFile || consumedInitialRef.current === initialFile) return
+    consumedInitialRef.current = initialFile
+    const timer = window.setTimeout(() => {
+      handlePdfFileSelected(initialFile)
+      onConsumeInitialFile?.()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [initialFile, handlePdfFileSelected, onConsumeInitialFile])
 
   const handlePdfFormatChange = (nextFormat: PdfImageFormat) => {
     if (nextFormat === pdfFormat) return
@@ -482,14 +499,14 @@ export function PdfConverter() {
   return (
     <div className="space-y-6">
       {/* Mode Tabs */}
-      <div className="inline-flex rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-1">
+      <div className="inline-flex rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-1">
         <button
           type="button"
           onClick={() => setActiveTab('images-to-pdf')}
           className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
             activeTab === 'images-to-pdf'
-              ? 'bg-[#E5D07B] text-[#121212]'
-              : 'text-[#9A9A9A] hover:text-[#EDEDED]'
+              ? 'bg-[#E5D07B] text-[#141413]'
+              : 'text-[#8A8880] hover:text-[#ECEBE4]'
           }`}
         >
           <ImagePlus className="h-3.5 w-3.5" />
@@ -501,8 +518,8 @@ export function PdfConverter() {
           onClick={() => setActiveTab('pdf-to-images')}
           className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
             activeTab === 'pdf-to-images'
-              ? 'bg-[#E5D07B] text-[#121212]'
-              : 'text-[#9A9A9A] hover:text-[#EDEDED]'
+              ? 'bg-[#E5D07B] text-[#141413]'
+              : 'text-[#8A8880] hover:text-[#ECEBE4]'
           }`}
         >
           <FileImage className="h-3.5 w-3.5" />
@@ -526,7 +543,7 @@ export function PdfConverter() {
           />
 
           {imagesError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200">
+            <div className="rounded-xl border border-red-500/35 bg-[#1C1C1A] px-4 py-3 text-xs text-red-300">
               {imagesError}
             </div>
           )}
@@ -563,21 +580,21 @@ export function PdfConverter() {
               }}
               className={`flex min-h-[300px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
                 imagesDragging
-                  ? 'border-[#E5D07B] bg-[#E5D07B]/5'
-                  : 'border-[#2E2E2E] bg-[#1E1E1E] hover:border-[#E5D07B]/50 hover:bg-[#222222]'
+                  ? 'border-[#E5D07B] bg-[#22221F]'
+                  : 'border-[#2B2B28] bg-[#1C1C1A] hover:border-[#E5D07B]'
               }`}
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2F2F2F] bg-[#161616] text-[#E5D07B]">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B]">
                 <Upload className="h-6 w-6" />
               </span>
-              <h2 className="mt-4 text-base font-medium text-[#EDEDED]">
+              <h2 className="mt-4 text-base font-medium text-[#ECEBE4]">
                 Drop JPG or PNG images here
               </h2>
-              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#9A9A9A]">
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#8A8880]">
                 Select multiple images, reorder pages by dragging or using the arrow controls, and
                 combine them into a single PDF locally.
               </p>
-              <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#121212]">
+              <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#141413]">
                 <Plus className="h-3.5 w-3.5" />
                 Select Images
               </span>
@@ -607,17 +624,17 @@ export function PdfConverter() {
                     addImageFiles(event.dataTransfer.files)
                   }
                 }}
-                className={`rounded-xl border bg-[#1E1E1E] p-5 transition-colors lg:col-span-8 ${
-                  imagesDragging ? 'border-[#E5D07B]' : 'border-[#2B2B2B]'
+                className={`rounded-xl border bg-[#1C1C1A] p-5 transition-colors lg:col-span-8 ${
+                  imagesDragging ? 'border-[#E5D07B]' : 'border-[#2B2B28]'
                 }`}
               >
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-medium text-[#EDEDED]">
+                    <h3 className="text-sm font-medium text-[#ECEBE4]">
                       Page Order ({imageItems.length}{' '}
                       {imageItems.length === 1 ? 'image' : 'images'})
                     </h3>
-                    <p className="text-xs text-[#787878]">
+                    <p className="text-xs text-[#8A8880]">
                       Drag rows or use the arrows to arrange PDF page sequence
                     </p>
                   </div>
@@ -626,7 +643,7 @@ export function PdfConverter() {
                     <button
                       type="button"
                       onClick={() => imageInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B2B] bg-[#161616] px-3 py-1.5 text-xs font-medium text-[#EDEDED] transition-colors hover:border-[#E5D07B]/50 hover:bg-[#242424]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#E5D07B]"
                     >
                       <Plus className="h-3.5 w-3.5 text-[#E5D07B]" />
                       <span>Add Images</span>
@@ -635,7 +652,7 @@ export function PdfConverter() {
                     <button
                       type="button"
                       onClick={clearAllImages}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B2B] bg-[#161616] px-3 py-1.5 text-xs font-medium text-[#9A9A9A] transition-colors hover:border-red-500/40 hover:text-red-300"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-1.5 text-xs font-medium text-[#8A8880] transition-colors hover:border-red-500/40 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Clear</span>
@@ -677,14 +694,14 @@ export function PdfConverter() {
                         }}
                         className={`flex items-center gap-3 rounded-xl border p-2.5 transition-colors ${
                           isDragTarget
-                            ? 'border-[#E5D07B] bg-[#E5D07B]/10'
+                            ? 'border-[#E5D07B] bg-[#22221F]'
                             : isDragged
-                              ? 'border-[#383838] bg-[#161616] opacity-50'
-                              : 'border-[#282828] bg-[#161616] hover:border-[#343434]'
+                              ? 'border-[#3A3A36] bg-[#141413] opacity-50'
+                              : 'border-[#2B2B28] bg-[#141413] hover:border-[#3A3A36]'
                         }`}
                       >
                         <span
-                          className="cursor-grab text-[#6B6B6B] hover:text-[#9A9A9A]"
+                          className="cursor-grab text-[#8A8880] hover:text-[#ECEBE4]"
                           title="Drag to reorder"
                         >
                           <GripVertical className="h-4 w-4" />
@@ -693,19 +710,19 @@ export function PdfConverter() {
                         <img
                           src={item.previewUrl}
                           alt={item.name}
-                          className="h-12 w-12 shrink-0 rounded-lg border border-[#2B2B2B] bg-[#121212] object-cover"
+                          className="h-12 w-12 shrink-0 rounded-lg border border-[#2B2B28] bg-[#1C1C1A] object-cover"
                         />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="rounded bg-[#E5D07B]/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#E5D07B]">
+                            <span className="rounded border border-[#2B2B28] bg-[#1C1C1A] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#E5D07B]">
                               P{index + 1}
                             </span>
-                            <span className="truncate text-sm font-medium text-[#EDEDED]">
+                            <span className="truncate text-sm font-medium text-[#ECEBE4]">
                               {item.name}
                             </span>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#787878]">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#8A8880]">
                             <span className="uppercase">{item.kind}</span>
                             {item.width && item.height && (
                               <>
@@ -727,7 +744,7 @@ export function PdfConverter() {
                             onClick={() => moveImageItem(index, index - 1)}
                             title="Move up"
                             aria-label={`Move ${item.name} up`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] text-[#9A9A9A] transition-colors hover:text-[#EDEDED] disabled:cursor-not-allowed disabled:opacity-35"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B28] bg-[#1C1C1A] text-[#8A8880] transition-colors hover:text-[#ECEBE4] disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -737,7 +754,7 @@ export function PdfConverter() {
                             onClick={() => moveImageItem(index, index + 1)}
                             title="Move down"
                             aria-label={`Move ${item.name} down`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] text-[#9A9A9A] transition-colors hover:text-[#EDEDED] disabled:cursor-not-allowed disabled:opacity-35"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B28] bg-[#1C1C1A] text-[#8A8880] transition-colors hover:text-[#ECEBE4] disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -746,7 +763,7 @@ export function PdfConverter() {
                             onClick={() => removeImageItem(item.id)}
                             title="Remove"
                             aria-label={`Remove ${item.name}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#1E1E1E] text-[#9A9A9A] transition-colors hover:border-red-500/40 hover:text-red-300"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B28] bg-[#1C1C1A] text-[#8A8880] transition-colors hover:border-red-500/40 hover:text-red-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -759,13 +776,13 @@ export function PdfConverter() {
 
               {/* Build PDF Sidebar */}
               <section className="space-y-4 lg:col-span-4">
-                <div className="rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-5 space-y-4">
-                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#9A9A9A]">
+                <div className="space-y-4 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-5">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#8A8880]">
                     PDF Settings
                   </h3>
 
                   <div className="space-y-2">
-                    <span className="block text-xs font-medium text-[#9A9A9A]">Page Sizing</span>
+                    <span className="block text-xs font-medium text-[#8A8880]">Page Sizing</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(
                         [
@@ -779,29 +796,29 @@ export function PdfConverter() {
                           onClick={() => setPageSizing(option.id)}
                           className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                             pageSizing === option.id
-                              ? 'border-[#E5D07B] bg-[#E5D07B] text-[#121212]'
-                              : 'border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] hover:text-[#EDEDED]'
+                              ? 'border-[#E5D07B] bg-[#E5D07B] text-[#141413]'
+                              : 'border-[#2B2B28] bg-[#141413] text-[#8A8880] hover:text-[#ECEBE4]'
                           }`}
                         >
                           {option.label}
                         </button>
                       ))}
                     </div>
-                    <p className="text-[11px] leading-relaxed text-[#787878]">
+                    <p className="text-[11px] leading-relaxed text-[#8A8880]">
                       {pageSizing === 'match-image'
                         ? 'Each PDF page matches the exact pixel dimensions of its image.'
                         : 'Fits each image centered onto an A4 page with clean margins.'}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#282828] bg-[#161616] p-3.5 text-xs">
-                    <div className="flex items-center justify-between text-[#9A9A9A]">
+                  <div className="rounded-xl border border-[#2B2B28] bg-[#141413] p-3.5 text-xs">
+                    <div className="flex items-center justify-between text-[#8A8880]">
                       <span>Total Pages</span>
-                      <span className="font-mono text-[#EDEDED]">{imageItems.length}</span>
+                      <span className="font-mono text-[#ECEBE4]">{imageItems.length}</span>
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[#9A9A9A]">
+                    <div className="mt-1.5 flex items-center justify-between text-[#8A8880]">
                       <span>Input Size</span>
-                      <span className="font-mono text-[#EDEDED]">
+                      <span className="font-mono text-[#ECEBE4]">
                         {formatBytes(imageItems.reduce((sum, item) => sum + item.size, 0))}
                       </span>
                     </div>
@@ -811,7 +828,7 @@ export function PdfConverter() {
                     type="button"
                     disabled={isBuildingPdf || imageItems.length === 0}
                     onClick={handleCombineToPdf}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E5D07B] px-4 py-2.5 text-sm font-semibold text-[#121212] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E5D07B] px-4 py-2.5 text-sm font-semibold text-[#141413] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isBuildingPdf ? (
                       <>
@@ -848,7 +865,7 @@ export function PdfConverter() {
           />
 
           {pdfError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200">
+            <div className="rounded-xl border border-red-500/35 bg-[#1C1C1A] px-4 py-3 text-xs text-red-300">
               {pdfError}
             </div>
           )}
@@ -886,21 +903,21 @@ export function PdfConverter() {
               }}
               className={`flex min-h-[300px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
                 pdfDragging
-                  ? 'border-[#E5D07B] bg-[#E5D07B]/5'
-                  : 'border-[#2E2E2E] bg-[#1E1E1E] hover:border-[#E5D07B]/50 hover:bg-[#222222]'
+                  ? 'border-[#E5D07B] bg-[#22221F]'
+                  : 'border-[#2B2B28] bg-[#1C1C1A] hover:border-[#E5D07B]'
               }`}
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2F2F2F] bg-[#161616] text-[#E5D07B]">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2B2B28] bg-[#141413] text-[#E5D07B]">
                 <FileText className="h-6 w-6" />
               </span>
-              <h2 className="mt-4 text-base font-medium text-[#EDEDED]">
+              <h2 className="mt-4 text-base font-medium text-[#ECEBE4]">
                 Drop a PDF document here, or click to upload
               </h2>
-              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#9A9A9A]">
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#8A8880]">
                 Renders every page to an HTML5 Canvas locally using PDF.js. Export individual pages
                 as PNG or JPG, or download everything as a ZIP archive.
               </p>
-              <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#121212]">
+              <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5D07B] px-4 py-2 text-xs font-semibold text-[#141413]">
                 <Upload className="h-3.5 w-3.5" />
                 Choose PDF
               </span>
@@ -908,15 +925,15 @@ export function PdfConverter() {
           ) : (
             <div className="space-y-5">
               {/* Top control bar for loaded PDF */}
-              <section className="flex flex-col gap-4 rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] p-4 lg:flex-row lg:items-center lg:justify-between">
+              <section className="flex flex-col gap-4 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] p-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 shrink-0 text-[#E5D07B]" />
-                    <span className="truncate text-sm font-medium text-[#EDEDED]">
+                    <span className="truncate text-sm font-medium text-[#ECEBE4]">
                       {pdfFile.name}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#9A9A9A]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#8A8880]">
                     <span>{formatBytes(pdfFile.size)}</span>
                     <span>•</span>
                     <span>
@@ -929,7 +946,7 @@ export function PdfConverter() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   {/* Format selector */}
-                  <div className="inline-flex rounded-lg border border-[#2B2B2B] bg-[#161616] p-0.5">
+                  <div className="inline-flex rounded-lg border border-[#2B2B28] bg-[#141413] p-0.5">
                     {(['png', 'jpg'] as const).map((fmt) => (
                       <button
                         key={fmt}
@@ -937,8 +954,8 @@ export function PdfConverter() {
                         onClick={() => handlePdfFormatChange(fmt)}
                         className={`rounded-md px-3 py-1 text-xs font-semibold uppercase transition-colors ${
                           pdfFormat === fmt
-                            ? 'bg-[#E5D07B] text-[#121212]'
-                            : 'text-[#9A9A9A] hover:text-[#EDEDED]'
+                            ? 'bg-[#E5D07B] text-[#141413]'
+                            : 'text-[#8A8880] hover:text-[#ECEBE4]'
                         }`}
                       >
                         {fmt}
@@ -947,7 +964,7 @@ export function PdfConverter() {
                   </div>
 
                   {/* Render scale */}
-                  <div className="inline-flex rounded-lg border border-[#2B2B2B] bg-[#161616] p-0.5">
+                  <div className="inline-flex rounded-lg border border-[#2B2B28] bg-[#141413] p-0.5">
                     {RENDER_SCALES.map((scaleOption) => (
                       <button
                         key={scaleOption}
@@ -955,8 +972,8 @@ export function PdfConverter() {
                         onClick={() => handlePdfScaleChange(scaleOption)}
                         className={`rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${
                           pdfScale === scaleOption
-                            ? 'bg-[#2A2A2A] text-[#E5D07B]'
-                            : 'text-[#9A9A9A] hover:text-[#EDEDED]'
+                            ? 'bg-[#22221F] text-[#E5D07B]'
+                            : 'text-[#8A8880] hover:text-[#ECEBE4]'
                         }`}
                       >
                         {scaleOption}x
@@ -968,7 +985,7 @@ export function PdfConverter() {
                     type="button"
                     disabled={isRenderingPdf || isZipping || pdfPages.length === 0}
                     onClick={handleDownloadAllZip}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5D07B] px-3.5 py-1.5 text-xs font-semibold text-[#121212] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5D07B] px-3.5 py-1.5 text-xs font-semibold text-[#141413] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isZipping ? (
                       <>
@@ -986,7 +1003,7 @@ export function PdfConverter() {
                   <button
                     type="button"
                     onClick={() => pdfInputRef.current?.click()}
-                    className="rounded-lg border border-[#2B2B2B] bg-[#161616] px-3 py-1.5 text-xs font-medium text-[#EDEDED] transition-colors hover:border-[#3A3A3A] hover:bg-[#242424]"
+                    className="rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#3A3A36]"
                   >
                     Replace
                   </button>
@@ -996,7 +1013,7 @@ export function PdfConverter() {
                     onClick={handleClearPdf}
                     title="Clear PDF"
                     aria-label="Clear PDF"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B2B] bg-[#161616] text-[#9A9A9A] transition-colors hover:border-red-500/40 hover:text-red-300"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2B2B28] bg-[#141413] text-[#8A8880] transition-colors hover:border-red-500/40 hover:text-red-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1005,7 +1022,7 @@ export function PdfConverter() {
 
               {/* Progress indicator */}
               {isRenderingPdf && (
-                <div className="flex items-center gap-3 rounded-xl border border-[#2B2B2B] bg-[#1E1E1E] px-4 py-3 text-xs text-[#EDEDED]">
+                <div className="flex items-center gap-3 rounded-xl border border-[#2B2B28] bg-[#1C1C1A] px-4 py-3 text-xs text-[#ECEBE4]">
                   <Loader2 className="h-4 w-4 animate-spin text-[#E5D07B]" />
                   <span>
                     Rendering page {Math.min(renderedCount + 1, pdfPageCount || 1)} of{' '}
@@ -1020,22 +1037,22 @@ export function PdfConverter() {
                   {pdfPages.map((page) => (
                     <article
                       key={page.pageNumber}
-                      className="flex flex-col overflow-hidden rounded-xl border border-[#2B2B2B] bg-[#1E1E1E]"
+                      className="flex flex-col overflow-hidden rounded-xl border border-[#2B2B28] bg-[#1C1C1A]"
                     >
-                      <div className="flex h-56 items-center justify-center border-b border-[#282828] bg-[#141414] p-3">
+                      <div className="flex h-56 items-center justify-center border-b border-[#2B2B28] bg-[#141413] p-3">
                         <img
                           src={page.previewUrl}
                           alt={`Page ${page.pageNumber}`}
-                          className="max-h-full max-w-full rounded border border-[#2A2A2A] object-contain shadow"
+                          className="max-h-full max-w-full rounded border border-[#2B2B28] object-contain"
                         />
                       </div>
 
                       <div className="flex items-center justify-between gap-2 p-3.5">
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-[#EDEDED]">
+                          <div className="text-xs font-medium text-[#ECEBE4]">
                             Page {page.pageNumber}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] text-[#787878]">
+                          <div className="mt-0.5 font-mono text-[11px] text-[#8A8880]">
                             {page.width}×{page.height} • {formatBytes(page.size)}
                           </div>
                         </div>
@@ -1043,7 +1060,7 @@ export function PdfConverter() {
                         <button
                           type="button"
                           onClick={() => handleDownloadSinglePage(page)}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#2B2B2B] bg-[#161616] px-2.5 py-1.5 text-xs font-medium text-[#EDEDED] transition-colors hover:border-[#E5D07B]/50 hover:text-[#E5D07B]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#2B2B28] bg-[#141413] px-2.5 py-1.5 text-xs font-medium text-[#ECEBE4] transition-colors hover:border-[#E5D07B] hover:text-[#E5D07B]"
                         >
                           <Download className="h-3.5 w-3.5" />
                           <span className="uppercase">{pdfFormat}</span>
