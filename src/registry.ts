@@ -32,10 +32,10 @@ const qrGeneratorTool: ToolDefinition = {
   id: 'qr-generator',
   name: 'QR Generator',
   description:
-    'Create private QR codes for URLs, Wi-Fi, UPI payments, and vCard contacts locally.',
+    'Create private QR codes for URLs, plain text, and Wi-Fi networks locally.',
   category: 'Utilities',
   icon: QrCode,
-  keywords: ['qr', 'qrcode', 'wifi', 'upi', 'vcard', 'contact', 'url', 'svg', 'png'],
+  keywords: ['qr', 'qrcode', 'wifi', 'url', 'text', 'svg', 'png'],
   component: QrGenerator,
 }
 

@@ -4,28 +4,26 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   ImagePlus,
   Link2,
   QrCode,
   RotateCcw,
   ShieldCheck,
   Trash2,
-  UserSquare2,
-  Wallet,
   Wifi,
   X,
 } from 'lucide-react'
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react'
 
-type PresetTab = 'url' | 'wifi' | 'upi' | 'vcard'
+type PresetTab = 'url' | 'wifi'
 type WifiEncryption = 'WPA' | 'WEP' | 'nopass'
 type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H'
 
 const PRESET_TABS: { id: PresetTab; label: string; icon: typeof Link2 }[] = [
-  { id: 'url', label: 'URL / Text', icon: Link2 },
+  { id: 'url', label: 'URL / Plain Text', icon: Link2 },
   { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
-  { id: 'upi', label: 'UPI', icon: Wallet },
-  { id: 'vcard', label: 'Contact (vCard)', icon: UserSquare2 },
 ]
 
 const ERROR_LEVELS: { level: ErrorCorrectionLevel; hint: string }[] = [
@@ -43,14 +41,6 @@ const PREVIEW_LOGO_SIZE = 48
 
 function escapeWifiField(value: string): string {
   return value.replace(/([\\;,"':])/g, '\\$1')
-}
-
-function escapeVCardField(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
 }
 
 function parseHexLuminance(hex: string): number | null {
@@ -98,23 +88,14 @@ function triggerDownload(blob: Blob, filename: string) {
 export function QrGenerator() {
   const [activeTab, setActiveTab] = useState<PresetTab>('url')
 
-  // Preset 1: URL / Text
+  // Preset 1: URL / Plain Text
   const [urlText, setUrlText] = useState('')
 
   // Preset 2: Wi-Fi
   const [wifiSsid, setWifiSsid] = useState('')
   const [wifiPassword, setWifiPassword] = useState('')
   const [wifiEncryption, setWifiEncryption] = useState<WifiEncryption>('WPA')
-
-  // Preset 3: UPI
-  const [upiId, setUpiId] = useState('')
-  const [upiName, setUpiName] = useState('')
-  const [upiAmount, setUpiAmount] = useState('')
-
-  // Preset 4: Contact (vCard)
-  const [vcardName, setVcardName] = useState('')
-  const [vcardPhone, setVcardPhone] = useState('')
-  const [vcardEmail, setVcardEmail] = useState('')
+  const [showWifiPassword, setShowWifiPassword] = useState(false)
 
   // Customization
   const [fgColor, setFgColor] = useState(DEFAULT_FG)
@@ -144,46 +125,8 @@ export function QrGenerator() {
         const escapedPass = escapeWifiField(wifiPassword)
         return `WIFI:T:${wifiEncryption};S:${escapedSsid};P:${escapedPass};;`
       }
-      case 'upi': {
-        const pa = upiId.trim()
-        if (!pa) return ''
-        const params: string[] = [`pa=${encodeURIComponent(pa)}`]
-        if (upiName.trim()) {
-          params.push(`pn=${encodeURIComponent(upiName.trim())}`)
-        }
-        const parsedAmount = Number.parseFloat(upiAmount.trim())
-        if (upiAmount.trim() && Number.isFinite(parsedAmount) && parsedAmount > 0) {
-          params.push(`am=${encodeURIComponent(upiAmount.trim())}`)
-        }
-        params.push('cu=INR')
-        return `upi://pay?${params.join('&')}`
-      }
-      case 'vcard': {
-        const name = vcardName.trim()
-        const phone = vcardPhone.trim()
-        const email = vcardEmail.trim()
-        if (!name && !phone && !email) return ''
-        const lines = ['BEGIN:VCARD', 'VERSION:3.0']
-        if (name) lines.push(`FN:${escapeVCardField(name)}`)
-        if (phone) lines.push(`TEL:${phone}`)
-        if (email) lines.push(`EMAIL:${email}`)
-        lines.push('END:VCARD')
-        return lines.join('\n')
-      }
     }
-  }, [
-    activeTab,
-    urlText,
-    wifiSsid,
-    wifiPassword,
-    wifiEncryption,
-    upiId,
-    upiName,
-    upiAmount,
-    vcardName,
-    vcardPhone,
-    vcardEmail,
-  ])
+  }, [activeTab, urlText, wifiSsid, wifiPassword, wifiEncryption])
 
   const contrast = useMemo(
     () => getContrastAnalysis(fgColor, bgColor),
@@ -195,12 +138,7 @@ export function QrGenerator() {
     setWifiSsid('')
     setWifiPassword('')
     setWifiEncryption('WPA')
-    setUpiId('')
-    setUpiName('')
-    setUpiAmount('')
-    setVcardName('')
-    setVcardPhone('')
-    setVcardEmail('')
+    setShowWifiPassword(false)
     setLogoDataUrl(null)
     setLogoName(null)
     setLogoError(null)
@@ -413,140 +351,34 @@ export function QrGenerator() {
                     >
                       Password
                     </label>
-                    <input
-                      id="qr-wifi-password"
-                      type="text"
-                      disabled={wifiEncryption === 'nopass'}
-                      value={wifiEncryption === 'nopass' ? '' : wifiPassword}
-                      onChange={(event) => setWifiPassword(event.target.value)}
-                      placeholder={
-                        wifiEncryption === 'nopass' ? 'No password needed' : 'Wi-Fi password'
-                      }
-                      autoComplete="off"
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B] disabled:cursor-not-allowed disabled:opacity-50"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'upi' && (
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="qr-upi-id"
-                    className="block text-xs font-medium text-[#8A8880]"
-                  >
-                    UPI ID (VPA)
-                  </label>
-                  <input
-                    id="qr-upi-id"
-                    type="text"
-                    value={upiId}
-                    onChange={(event) => setUpiId(event.target.value)}
-                    placeholder="username@upi"
-                    autoComplete="off"
-                    className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="qr-upi-name"
-                      className="block text-xs font-medium text-[#8A8880]"
-                    >
-                      Payee Name
-                    </label>
-                    <input
-                      id="qr-upi-name"
-                      type="text"
-                      value={upiName}
-                      onChange={(event) => setUpiName(event.target.value)}
-                      placeholder="Recipient Name"
-                      autoComplete="off"
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="qr-upi-amount"
-                      className="block text-xs font-medium text-[#8A8880]"
-                    >
-                      Amount (INR, optional)
-                    </label>
-                    <input
-                      id="qr-upi-amount"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={upiAmount}
-                      onChange={(event) => setUpiAmount(event.target.value)}
-                      placeholder="0.00"
-                      autoComplete="off"
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 font-mono text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'vcard' && (
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="qr-vcard-name"
-                    className="block text-xs font-medium text-[#8A8880]"
-                  >
-                    Full Name
-                  </label>
-                  <input
-                    id="qr-vcard-name"
-                    type="text"
-                    value={vcardName}
-                    onChange={(event) => setVcardName(event.target.value)}
-                    placeholder="Ada Lovelace"
-                    autoComplete="off"
-                    className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="qr-vcard-phone"
-                      className="block text-xs font-medium text-[#8A8880]"
-                    >
-                      Phone
-                    </label>
-                    <input
-                      id="qr-vcard-phone"
-                      type="tel"
-                      value={vcardPhone}
-                      onChange={(event) => setVcardPhone(event.target.value)}
-                      placeholder="+1 555 0100"
-                      autoComplete="off"
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="qr-vcard-email"
-                      className="block text-xs font-medium text-[#8A8880]"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id="qr-vcard-email"
-                      type="email"
-                      value={vcardEmail}
-                      onChange={(event) => setVcardEmail(event.target.value)}
-                      placeholder="ada@example.com"
-                      autoComplete="off"
-                      className="mt-1.5 w-full rounded-lg border border-[#2B2B28] bg-[#141413] px-3 py-2 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B]"
-                    />
+                    <div className="relative mt-1.5">
+                      <input
+                        id="qr-wifi-password"
+                        type={showWifiPassword ? 'text' : 'password'}
+                        disabled={wifiEncryption === 'nopass'}
+                        value={wifiEncryption === 'nopass' ? '' : wifiPassword}
+                        onChange={(event) => setWifiPassword(event.target.value)}
+                        placeholder={
+                          wifiEncryption === 'nopass' ? 'No password needed' : 'Wi-Fi password'
+                        }
+                        autoComplete="off"
+                        className="w-full rounded-lg border border-[#2B2B28] bg-[#141413] py-2 pr-10 pl-3 text-sm text-[#ECEBE4] placeholder-[#8A8880]/60 outline-none transition-colors focus:border-[#E5D07B] disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                      <button
+                        type="button"
+                        disabled={wifiEncryption === 'nopass'}
+                        onClick={() => setShowWifiPassword((prev) => !prev)}
+                        aria-label={showWifiPassword ? 'Hide password' : 'Show password'}
+                        title={showWifiPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-1.5 my-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8A8880] transition-colors hover:text-[#ECEBE4] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {showWifiPassword ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
