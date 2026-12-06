@@ -15,6 +15,7 @@ interface SearchItem {
   subtitle: string
   badge: string
   accentColor: string
+  accentTextColor: string
   keywords: string[]
   icon: ToolDefinition['icon']
   onSelect: () => void
@@ -42,6 +43,7 @@ function SearchModalDialog({
       subtitle: tool.description,
       badge: tool.category,
       accentColor: tool.accentColor,
+      accentTextColor: tool.accentTextColor,
       keywords: [tool.id, tool.category, ...tool.keywords],
       icon: tool.icon,
       onSelect: () => {
@@ -55,7 +57,8 @@ function SearchModalDialog({
       title: 'Home',
       subtitle: 'Return to the Safe House landing page',
       badge: 'Landing',
-      accentColor: '#8C2D2D',
+      accentColor: '#9F1239',
+      accentTextColor: '#FFFFFF',
       keywords: ['home', 'landing', 'start', 'safe house'],
       icon: Home,
       onSelect: () => {
@@ -116,18 +119,18 @@ function SearchModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#120E0E]/85 px-4 pt-[14vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#110E0E]/85 px-4 pt-[14vh]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Search tools"
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#3A2626] bg-[#1C1616]"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#332727] bg-[#1A1515]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[#3A2626] px-4 py-3.5">
-          <Search className="h-4 w-4 shrink-0 text-[#8C2D2D]" />
+        <div className="flex items-center gap-3 border-b border-[#332727] px-4 py-3.5">
+          <Search className="h-4 w-4 shrink-0 text-[#E5B94B]" />
           <input
             ref={inputRef}
             type="text"
@@ -137,7 +140,7 @@ function SearchModalDialog({
               setSelectedIndex(0)
             }}
             placeholder="Search tools..."
-            className="w-full bg-transparent text-sm text-[#FFEFEF] placeholder-[#A76E6E]/70 outline-none"
+            className="w-full bg-transparent text-sm text-[#FFFFFF] placeholder-[#A3AAB5]/70 outline-none"
           />
           {query && (
             <button
@@ -148,12 +151,12 @@ function SearchModalDialog({
                 inputRef.current?.focus()
               }}
               aria-label="Clear search"
-              className="rounded-md p-1 text-[#A76E6E] transition-colors hover:bg-[#241C1C] hover:text-[#FFEFEF]"
+              className="rounded-md p-1 text-[#A3AAB5] transition-colors hover:bg-[#221C1C] hover:text-[#FFFFFF]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-          <kbd className="hidden rounded border border-[#3A2626] bg-[#120E0E] px-1.5 py-0.5 font-mono text-[10px] text-[#A76E6E] sm:inline-block">
+          <kbd className="hidden rounded border border-[#332727] bg-[#110E0E] px-1.5 py-0.5 font-mono text-[10px] text-[#A3AAB5] sm:inline-block">
             ESC
           </kbd>
         </div>
@@ -161,8 +164,8 @@ function SearchModalDialog({
         <div className="max-h-80 overflow-y-auto p-2">
           {filteredItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-sm font-medium text-[#FFEFEF]">No matching tools</p>
-              <p className="mt-1 text-xs text-[#A76E6E]">
+              <p className="text-sm font-medium text-[#FFFFFF]">No matching tools</p>
+              <p className="mt-1 text-xs text-[#A3AAB5]">
                 Try searching by tool name or file format.
               </p>
             </div>
@@ -178,32 +181,35 @@ function SearchModalDialog({
                       onClick={item.onSelect}
                       onMouseEnter={() => setSelectedIndex(index)}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                        isSelected ? 'bg-[#261D1D]' : 'hover:bg-[#211919]'
+                        isSelected ? 'bg-[#241D1D]' : 'hover:bg-[#201919]'
                       }`}
                     >
                       <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
-                        style={{ backgroundColor: item.accentColor }}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                        style={{
+                          backgroundColor: item.accentColor,
+                          color: item.accentTextColor,
+                        }}
                       >
                         <Icon className="h-4 w-4" />
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-[#FFEFEF]">
+                          <span className="truncate text-sm font-semibold text-[#FFFFFF]">
                             {item.title}
                           </span>
                           <span
                             className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                             style={{
-                              backgroundColor: `${item.accentColor}22`,
+                              backgroundColor: `${item.accentColor}1E`,
                               color: item.accentColor,
                             }}
                           >
                             {item.badge}
                           </span>
                         </div>
-                        <p className="truncate text-xs text-[#A76E6E]">{item.subtitle}</p>
+                        <p className="truncate text-xs text-[#A3AAB5]">{item.subtitle}</p>
                       </div>
 
                       {isSelected && (
@@ -220,22 +226,22 @@ function SearchModalDialog({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#3A2626] bg-[#151010] px-4 py-2 text-[11px] text-[#A76E6E]">
+        <div className="flex items-center justify-between border-t border-[#332727] bg-[#151111] px-4 py-2 text-[11px] text-[#A3AAB5]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[#3A2626] bg-[#120E0E] px-1 py-0.5 font-mono text-[10px] text-[#FFEFEF]">
+              <kbd className="rounded border border-[#332727] bg-[#110E0E] px-1 py-0.5 font-mono text-[10px] text-[#F5ECEC]">
                 ↑↓
               </kbd>
               Navigate
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[#3A2626] bg-[#120E0E] px-1 py-0.5 font-mono text-[10px] text-[#FFEFEF]">
+              <kbd className="rounded border border-[#332727] bg-[#110E0E] px-1 py-0.5 font-mono text-[10px] text-[#F5ECEC]">
                 ↵
               </kbd>
               Open
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[#A76E6E]">
+          <span className="font-mono text-[11px] text-[#A3AAB5]">
             {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
           </span>
         </div>

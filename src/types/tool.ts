@@ -12,6 +12,7 @@ export interface ToolDefinition {
   description: string
   category: string
   accentColor: string
+  accentTextColor: string
   icon: LucideIcon
   keywords: string[]
   badge?: string

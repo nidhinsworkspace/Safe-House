@@ -73,7 +73,7 @@ export function App() {
   const ActiveToolComponent = activeTool?.component
 
   return (
-    <div className="flex min-h-screen bg-[#120E0E] text-[#FFEFEF]">
+    <div className="flex min-h-screen bg-[#110E0E] text-[#F5ECEC]">
       {/* Collapsible left sidebar (Tool workspace only) */}
       {activeTool ? (
         <ToolSidebar
@@ -89,7 +89,7 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Minimal top bar */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#3A2626] bg-[#1C1616] px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#332727] bg-[#1A1515] px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {activeTool ? (
               <>
@@ -97,7 +97,7 @@ export function App() {
                   type="button"
                   onClick={() => setMobileSidebarOpen(true)}
                   aria-label="Open tool menu"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3A2626] bg-[#120E0E] text-[#FFEFEF] transition-colors hover:border-[#8C2D2D] md:hidden"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#332727] bg-[#110E0E] text-[#F5ECEC] transition-colors hover:border-[#E5B94B] md:hidden"
                 >
                   <Menu className="h-4 w-4" />
                 </button>
@@ -105,7 +105,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => handleSelectTool(null)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#3A2626] bg-[#120E0E] px-3 py-1.5 text-xs font-semibold text-[#FFEFEF] transition-colors hover:border-[#8C2D2D]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#332727] bg-[#110E0E] px-3 py-1.5 text-xs font-semibold text-[#F5ECEC] transition-colors hover:border-[#E5B94B]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back</span>
@@ -118,18 +118,18 @@ export function App() {
               onClick={() => handleSelectTool(null)}
               className="flex items-center gap-2.5 text-left"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#8C2D2D] text-[#FFEFEF]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5B94B] bg-[#9F1239] text-[#FFFFFF]">
                 <Shield className="h-4 w-4 stroke-[2.25]" />
               </span>
-              <span className="text-sm font-bold tracking-tight text-[#FFEFEF]">
+              <span className="text-sm font-bold tracking-tight text-[#FFFFFF]">
                 Safe House
               </span>
             </button>
 
             {activeTool ? (
               <div className="hidden items-center gap-2 text-sm sm:flex">
-                <span className="text-[#A76E6E]">/</span>
-                <span className="truncate font-semibold text-[#FFEFEF]">
+                <span className="text-[#A3AAB5]">/</span>
+                <span className="truncate font-semibold text-[#F5ECEC]">
                   {activeTool.name}
                 </span>
               </div>
@@ -139,11 +139,11 @@ export function App() {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex items-center gap-2.5 rounded-lg border border-[#3A2626] bg-[#120E0E] px-3 py-1.5 text-xs text-[#A76E6E] transition-colors hover:border-[#8C2D2D] hover:text-[#FFEFEF]"
+            className="inline-flex items-center gap-2.5 rounded-lg border border-[#332727] bg-[#110E0E] px-3 py-1.5 text-xs text-[#A3AAB5] transition-colors hover:border-[#E5B94B] hover:text-[#FFFFFF]"
           >
-            <Search className="h-3.5 w-3.5 text-[#FFEFEF]" />
+            <Search className="h-3.5 w-3.5 text-[#D1D5DB]" />
             <span className="hidden sm:inline">Search...</span>
-            <kbd className="rounded border border-[#3A2626] bg-[#1C1616] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#FFEFEF]">
+            <kbd className="rounded border border-[#332727] bg-[#1A1515] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#E5B94B]">
               Ctrl K
             </kbd>
           </button>
@@ -153,22 +153,25 @@ export function App() {
         {activeTool && ActiveToolComponent ? (
           <main className="flex-1 px-4 py-8 sm:px-6">
             <div className="mx-auto max-w-6xl space-y-6">
-              <div className="flex items-start gap-3.5 border-b border-[#3A2626] pb-5">
+              <div className="flex items-start gap-3.5 border-b border-[#332727] pb-5">
                 <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white"
-                  style={{ backgroundColor: activeTool.accentColor }}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: activeTool.accentColor,
+                    color: activeTool.accentTextColor,
+                  }}
                 >
                   <activeTool.icon className="h-5 w-5" />
                 </span>
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h1 className="text-xl font-bold tracking-tight text-[#FFEFEF]">
+                    <h1 className="text-xl font-bold tracking-tight text-[#FFFFFF]">
                       {activeTool.name}
                     </h1>
                     <span
                       className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                       style={{
-                        backgroundColor: `${activeTool.accentColor}22`,
+                        backgroundColor: `${activeTool.accentColor}1E`,
                         color: activeTool.accentColor,
                         border: `1px solid ${activeTool.accentColor}55`,
                       }}
@@ -176,7 +179,7 @@ export function App() {
                       {activeTool.category}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-[#A76E6E]">{activeTool.description}</p>
+                  <p className="mt-1 text-sm text-[#A3AAB5]">{activeTool.description}</p>
                 </div>
               </div>
 
