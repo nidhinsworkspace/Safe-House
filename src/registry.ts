@@ -10,10 +10,10 @@ const imageResizerTool: ToolDefinition = {
   id: 'image-resizer',
   name: 'Image Resizer',
   description:
-    'Resize and convert PNG, JPEG, and WebP images locally using the HTML5 Canvas API.',
+    'Resize, compress, and convert PNG, JPEG, and WebP images privately in your browser.',
   category: 'Images',
   icon: ImageIcon,
-  keywords: ['image', 'resize', 'convert', 'png', 'jpeg', 'jpg', 'webp', 'canvas', 'compress'],
+  keywords: ['image', 'resize', 'convert', 'png', 'jpeg', 'jpg', 'webp', 'compress'],
   component: ImageResizer,
 }
 

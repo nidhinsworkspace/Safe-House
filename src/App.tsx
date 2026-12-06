@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Search, Terminal } from 'lucide-react'
+import { ArrowLeft, Search, Shield } from 'lucide-react'
 import { Landing3D } from './components/Landing3D'
 import { SearchModal } from './components/SearchModal'
 import { TOOL_REGISTRY, getToolById } from './registry'
@@ -90,10 +90,10 @@ export function App() {
             className="flex items-center gap-2.5 text-left"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E5D07B] text-[#141413]">
-              <Terminal className="h-4 w-4 stroke-[2.25]" />
+              <Shield className="h-4 w-4 stroke-[2.25]" />
             </span>
             <span className="text-sm font-semibold tracking-tight text-[#ECEBE4]">
-              AI Tools
+              Safe House
             </span>
           </button>
 
@@ -118,7 +118,7 @@ export function App() {
         </button>
       </header>
 
-      {/* Landing 3D or active tool workspace */}
+      {/* Split-hero 3D landing or active tool workspace */}
       {activeTool && ActiveToolComponent ? (
         <main className="flex-1 px-4 py-8 sm:px-6">
           <div className="mx-auto max-w-6xl space-y-6">
