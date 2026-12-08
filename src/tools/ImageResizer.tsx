@@ -171,8 +171,9 @@ export function ImageResizer({ initialFile, onConsumeInitialFile }: ToolComponen
 
   useEffect(() => {
     if (!initialFile || consumedInitialRef.current === initialFile) return
-    consumedInitialRef.current = initialFile
     const timer = window.setTimeout(() => {
+      if (consumedInitialRef.current === initialFile) return
+      consumedInitialRef.current = initialFile
       loadImageFile(initialFile)
       onConsumeInitialFile?.()
     }, 0)

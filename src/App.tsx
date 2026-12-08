@@ -5,19 +5,27 @@ import { SearchModal } from './components/SearchModal'
 import { ToolSidebar } from './components/ToolSidebar'
 import { TOOL_REGISTRY, getToolById } from './registry'
 
+const SUPPORTED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp'])
+
 function isImageFile(file: File): boolean {
-  if (file.type.startsWith('image/')) return true
-  return /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(file.name)
+  if (SUPPORTED_IMAGE_MIMES.has(file.type)) return true
+  if (!file.type) {
+    return /\.(png|jpe?g|webp)$/i.test(file.name)
+  }
+  return false
 }
 
 function isPdfFile(file: File): boolean {
   if (file.type === 'application/pdf') return true
-  return /\.pdf$/i.test(file.name)
+  if (!file.type) {
+    return /\.pdf$/i.test(file.name)
+  }
+  return false
 }
 
 export function App() {
   const [activeToolId, setActiveToolId] = useState<string | null>(null)
-  const [preloadedFile, setPreloadedFile] = useState<File | null>(null)
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [dropError, setDropError] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -30,32 +38,38 @@ export function App() {
   }, [])
 
   const handleSelectTool = useCallback((id: string | null) => {
-    setPreloadedFile(null)
+    setPendingFile(null)
     setDropError(null)
     setMobileSidebarOpen(false)
     setActiveToolId(id)
   }, [])
 
   const handleConsumeInitialFile = useCallback(() => {
-    setPreloadedFile(null)
+    setPendingFile(null)
+  }, [])
+
+  const handleClearDropError = useCallback(() => {
+    setDropError(null)
   }, [])
 
   const handleLandingDropFile = useCallback((file: File) => {
     if (isImageFile(file)) {
       setDropError(null)
-      setPreloadedFile(file)
+      setPendingFile(file)
       setActiveToolId('image-resizer')
       return
     }
 
     if (isPdfFile(file)) {
       setDropError(null)
-      setPreloadedFile(file)
+      setPendingFile(file)
       setActiveToolId('pdf-converter')
       return
     }
 
-    setDropError(`Unsupported file "${file.name}". Drop an image or a PDF.`)
+    setDropError(
+      `Unsupported format for "${file.name}". Supported formats: PNG, JPEG, WebP images, or PDF documents.`,
+    )
   }, [])
 
   useEffect(() => {
@@ -184,7 +198,7 @@ export function App() {
               </div>
 
               <ActiveToolComponent
-                initialFile={preloadedFile}
+                initialFile={pendingFile}
                 onConsumeInitialFile={handleConsumeInitialFile}
               />
             </div>
@@ -196,6 +210,7 @@ export function App() {
               onSelectTool={(id) => handleSelectTool(id)}
               onDropFile={handleLandingDropFile}
               dropError={dropError}
+              onClearDropError={handleClearDropError}
             />
           </main>
         )}

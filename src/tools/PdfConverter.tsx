@@ -422,8 +422,9 @@ export function PdfConverter({ initialFile, onConsumeInitialFile }: ToolComponen
 
   useEffect(() => {
     if (!initialFile || consumedInitialRef.current === initialFile) return
-    consumedInitialRef.current = initialFile
     const timer = window.setTimeout(() => {
+      if (consumedInitialRef.current === initialFile) return
+      consumedInitialRef.current = initialFile
       handlePdfFileSelected(initialFile)
       onConsumeInitialFile?.()
     }, 0)

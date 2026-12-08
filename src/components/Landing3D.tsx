@@ -2,16 +2,18 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState 
 import type { ReactNode } from 'react'
 import { Environment } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { ArrowRight, ShieldCheck, Upload } from 'lucide-react'
+import { AlertCircle, ArrowRight, ShieldCheck, Upload, X } from 'lucide-react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { ToolDefinition } from '../types/tool'
+import { ArchitectureComparison, TelemetryStrip, UseCaseStrip } from './LandingSections'
 
 interface Landing3DProps {
   tools: ToolDefinition[]
   onSelectTool: (id: string) => void
   onDropFile: (file: File) => void
   dropError: string | null
+  onClearDropError: () => void
 }
 
 const GRID_SIZE = 5
@@ -621,6 +623,7 @@ export function Landing3D({
   onSelectTool,
   onDropFile,
   dropError,
+  onClearDropError,
 }: Landing3DProps) {
   const pointerRef = useRef({ x: 0, y: 0 })
   const activeToolRef = useRef<string | null>(null)
@@ -633,11 +636,13 @@ export function Landing3D({
     lastY: 0,
   })
   const stageRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const cardElementsRef = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const [activeToolId, setActiveToolId] = useState<string | null>(null)
   const [isDraggingCanvas, setIsDraggingCanvas] = useState(false)
   const [isDraggingFile, setIsDraggingFile] = useState(false)
+  const [isDropzoneHovered, setIsDropzoneHovered] = useState(false)
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : false,
   )
@@ -814,7 +819,16 @@ export function Landing3D({
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setIsDraggingFile(false)
+    setIsDropzoneHovered(false)
     const file = event.dataTransfer.files?.[0]
+    if (file) {
+      onDropFile(file)
+    }
+  }
+
+  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
     if (file) {
       onDropFile(file)
     }
@@ -826,11 +840,11 @@ export function Landing3D({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative min-h-[calc(100vh-3.5rem)] w-full bg-[#110E0E]"
+      className="relative w-full bg-[#110E0E]"
     >
-      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col justify-center px-4 pt-4 pb-28 sm:px-6 sm:pt-5 lg:py-5">
+      <div className="mx-auto max-w-5xl px-4 pt-5 pb-10 sm:px-6 sm:pt-6 lg:pt-8 lg:pb-12">
         <div className="grid items-center gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* Left: Headline & Tagline */}
+          {/* Left: Headline, Tagline & Smart Universal Dropzone */}
           <div className="space-y-3 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#332727] bg-[#1A1515] px-3 py-1 text-xs font-medium text-[#A3AAB5]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#E5B94B]" />
@@ -846,14 +860,95 @@ export function Landing3D({
               tracking, or storage.
             </p>
 
-            <div className="pt-0.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#332727] bg-[#1A1515] px-3.5 py-1.5 text-xs text-[#A3AAB5]">
-                <Upload className="h-3.5 w-3.5 text-[#E5B94B]" />
-                <span>
-                  Drop an <span className="font-semibold text-[#F5ECEC]">image</span> or{' '}
-                  <span className="font-semibold text-[#F5ECEC]">PDF</span> anywhere to launch
+            {/* Smart Universal Dropzone */}
+            <div className="pt-1">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf"
+                onChange={handleFileInputChange}
+                className="sr-only"
+                aria-label="Choose an image or PDF file to open in Safe House"
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                onDragEnter={(event) => {
+                  event.preventDefault()
+                  setIsDropzoneHovered(true)
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  setIsDropzoneHovered(true)
+                }}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                    setIsDropzoneHovered(false)
+                  }
+                }}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setIsDropzoneHovered(false)
+                  setIsDraggingFile(false)
+                  const file = event.dataTransfer.files?.[0]
+                  if (file) {
+                    onDropFile(file)
+                  }
+                }}
+                className={`group flex w-full max-w-lg items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-2.5 text-left transition-colors ${
+                  isDropzoneHovered
+                    ? 'border-[#E5B94B] bg-[#221C1C]'
+                    : dropError
+                      ? 'border-[#E11D48]/80 bg-[#1A1515] hover:border-[#E5B94B]'
+                      : 'border-[#4A3939] bg-[#1A1515] hover:border-[#E5B94B] hover:bg-[#201A1A]'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                      isDropzoneHovered
+                        ? 'border-[#E5B94B] bg-[#E5B94B] text-[#110E0E]'
+                        : 'border-[#332727] bg-[#110E0E] text-[#E5B94B] group-hover:border-[#E5B94B]/60'
+                    }`}
+                  >
+                    <Upload className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-[#FFFFFF] sm:text-sm">
+                      Drop PNG, JPEG, WebP, or PDF
+                    </div>
+                    <div className="truncate text-[11px] text-[#A3AAB5]">
+                      Auto-routes directly to the matching tool
+                    </div>
+                  </div>
+                </div>
+
+                <span className="shrink-0 rounded-lg border border-[#332727] bg-[#110E0E] px-2.5 py-1 text-[11px] font-semibold text-[#E5B94B] transition-colors group-hover:border-[#E5B94B] group-hover:bg-[#E5B94B] group-hover:text-[#110E0E]">
+                  Browse
                 </span>
-              </div>
+              </button>
+
+              {dropError && (
+                <div
+                  role="alert"
+                  className="mt-2 flex w-full max-w-lg items-start justify-between gap-2.5 rounded-xl border border-[#E11D48] bg-[#E11D48]/10 px-3 py-2 text-xs text-[#F5ECEC]"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E11D48]" />
+                    <span>{dropError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onClearDropError}
+                    aria-label="Dismiss file error"
+                    className="shrink-0 rounded p-0.5 text-[#A3AAB5] transition-colors hover:text-[#FFFFFF]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -886,12 +981,6 @@ export function Landing3D({
           </div>
 
           <div className="space-y-4 lg:col-span-12">
-            {dropError && (
-              <div className="rounded-xl border border-[#E11D48] bg-[#1A1515] px-4 py-2 text-xs font-medium text-[#F5ECEC]">
-                {dropError}
-              </div>
-            )}
-
             {/* 3 Color-Coded Tool Cards */}
             <section className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {tools.map((tool) => (
@@ -912,6 +1001,15 @@ export function Landing3D({
         </div>
       </div>
 
+      {/* Live Privacy Telemetry Strip */}
+      <TelemetryStrip />
+
+      {/* Architecture Comparison & Use-Case Strip */}
+      <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6 sm:py-12">
+        <ArchitectureComparison />
+        <UseCaseStrip onSelectTool={onSelectTool} />
+      </div>
+
       {/* Smart drop overlay */}
       {isDraggingFile && (
         <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-[#110E0E]/95 p-6">
@@ -923,7 +1021,7 @@ export function Landing3D({
               Drop file to launch tool
             </p>
             <p className="mt-1.5 text-xs text-[#A3AAB5]">
-              Images open in Image Resizer • PDFs open in PDF Converter
+              PNG, JPEG, WebP open in Image Resizer • PDFs open in PDF Converter
             </p>
           </div>
         </div>
